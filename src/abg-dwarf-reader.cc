@@ -14555,7 +14555,6 @@ build_ir_node_from_die(reader&				rdr,
 	  typedef_decl_sptr t_store = t;
 	  if (t_store)
 	    {
-	      lock_guard<recursive_mutex> lock(t->get_mutex());
 	      t = is_typedef(rdr.maybe_associate_die_to_type(die, t));
 	      result = add_decl_to_scope(t, scope);
 	    }
@@ -14842,7 +14841,6 @@ build_ir_node_from_die(reader&				rdr,
 	  {
 	    {
 	      array_type_def_sptr a_store = a;
-	      lock_guard<recursive_mutex> lock(a->get_mutex());
 	      a = is_array_type(rdr.maybe_associate_die_to_type(die, a));
 	      result =
 		add_decl_to_scope(a, tu_ctxt->get_tu()->get_global_scope());

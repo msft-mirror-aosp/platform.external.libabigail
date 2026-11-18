@@ -5475,6 +5475,7 @@ struct decl_base::priv
   decl_base*			naked_definition_of_declaration_;
   std::atomic<bool>		is_declaration_only_;
   std::list<typedef_decl_sptr>	naming_typedefs_;
+  recursive_mutex		naming_typedef_mutex_;
 
   priv()
     : in_pub_sym_tab_(false),
@@ -5826,7 +5827,7 @@ decl_base::get_is_anonymous_or_has_anonymous_parent() const
 list<typedef_decl_sptr>&
 decl_base::get_naming_typedefs() const
 {
-  lock_guard<recursive_mutex> lock(priv_->local_mutex_);
+  lock_guard<recursive_mutex> lock(priv_->naming_typedef_mutex_);
   return priv_->naming_typedefs_;
 }
 
@@ -5849,7 +5850,7 @@ decl_base::add_naming_typedef(const typedef_decl_sptr t)
 {
   ABG_ASSERT(t);
   {
-    lock_guard<recursive_mutex> lock(priv_->local_mutex_);
+    lock_guard<recursive_mutex> lock(priv_->naming_typedef_mutex_);
     priv_->naming_typedefs_.push_back(t);
   }
 }
@@ -5866,7 +5867,7 @@ decl_base::add_naming_typedef(const typedef_decl_sptr t)
 bool
 decl_base::has_naming_typedef(const typedef_decl_sptr naming_typedef)
 {
-  lock_guard<recursive_mutex> lock(priv_->local_mutex_);
+  lock_guard<recursive_mutex> lock(priv_->naming_typedef_mutex_);
   for (auto t : priv_->naming_typedefs_)
     if (t == naming_typedef)
       return true;
@@ -6136,6 +6137,7 @@ decl_base::set_is_declaration_only(bool f)
     if (auto s = get_scope())
       {
 	scope_decl::declarations::iterator i;
+	lock_guard<recursive_mutex> lock(s->priv_->members_mutex_);
 	if (s->find_iterator_for_member(this, i))
 	  maybe_update_types_lookup_map(*i);
 	else
@@ -8947,7 +8949,7 @@ scope_decl::get_sorted_canonical_types() const
   if (priv_->sorted_canonical_types_.empty())
     {
       {
-	lock_guard<recursive_mutex> lock(get_mutex());
+	lock_guard<recursive_mutex> lock(priv_->members_mutex_);
 	for (auto t : get_canonical_types())
 	  priv_->sorted_canonical_types_.push_back(t);
       }
@@ -8988,7 +8990,7 @@ scope_decl::get_member_decls_copy() const
 {
   declarations result;
   {
-    lock_guard<recursive_mutex> lock(get_mutex());
+    lock_guard<recursive_mutex> lock(priv_->members_mutex_);
     result.reserve(priv_->members_.size());
     for (auto m : priv_->members_)
       result.push_back(m);
@@ -9008,7 +9010,7 @@ scope_decl::get_sorted_member_decls() const
   if (priv_->sorted_members_.empty())
     {
       {
-	lock_guard<recursive_mutex> lock(get_mutex());
+	lock_guard<recursive_mutex> lock(priv_->members_mutex_);
 	for (auto m : get_member_decls())
 	  priv_->sorted_members_.push_back(m);
       }
@@ -9094,7 +9096,7 @@ scope_decl::get_member_scopes() const
 bool
 scope_decl::is_empty() const
 {
-  lock_guard<recursive_mutex> lock(get_mutex());
+  lock_guard<recursive_mutex> lock(priv_->members_mutex_);
   return (get_member_decls().empty()
 	  && get_canonical_types().empty());
 }
@@ -9149,7 +9151,7 @@ add_member_decl(scope_decl_sptr scope, decl_base_sptr member)
   ABG_ASSERT(!has_scope(member));
 
   {
-    lock_guard<recursive_mutex> lock(scope->get_mutex());
+    lock_guard<recursive_mutex> lock(scope->priv_->members_mutex_);
     member->set_scope(scope);
     scope->priv_->members_.push_back(member);
     if (is_type(member))
@@ -9189,7 +9191,7 @@ scope_decl::get_member_types() const
 type_base_sptr
 scope_decl::find_member_type(const string& name) const
 {
-  lock_guard<recursive_mutex> lock(get_mutex());
+  lock_guard<recursive_mutex> lock(priv_->members_mutex_);
   for (auto t : get_member_types())
     if (get_type_name(t, /*qualified*/false) == name)
       return t;
@@ -9213,7 +9215,7 @@ insert_member_type(scope_decl_sptr scope,
   ABG_ASSERT(!has_scope(d));
 
   {
-    lock_guard<recursive_mutex> lock(scope->get_mutex());
+    lock_guard<recursive_mutex> lock(scope->priv_->members_mutex_);
     scope->priv_->member_types_.push_back(t);
     scope->priv_->clear_sorted_member_types_cache_= true;
   }
@@ -9257,7 +9259,7 @@ add_member_type(scope_decl_sptr scope, type_base_sptr t, access_specifier a)
 bool
 scope_decl::remove_member_type(type_base_sptr t)
 {
-  lock_guard<recursive_mutex> lock(get_mutex());
+  lock_guard<recursive_mutex> lock(priv_->members_mutex_);
   for (auto i = priv_->member_types_.begin();
        i != priv_->member_types_.end();
        ++i)
@@ -9278,7 +9280,7 @@ scope_decl::remove_member_type(type_base_sptr t)
 const type_base_sptrs_type&
 scope_decl::get_sorted_member_types() const
 {
-  lock_guard<recursive_mutex> lock(get_mutex());
+  lock_guard<recursive_mutex> lock(priv_->members_mutex_);
 
   if (priv_->clear_sorted_member_types_cache_)
     {
@@ -9349,14 +9351,14 @@ insert_member_decl(scope_decl_sptr scope,
   ABG_ASSERT(!member->get_scope());
 
   {
-    lock_guard<recursive_mutex> lock(scope->get_mutex());
+    lock_guard<recursive_mutex> lock(scope->priv_->members_mutex_);
     member->set_scope(scope);
     scope->priv_->members_.insert(before, member);
   }
 
   if (scope_decl_sptr m = dynamic_pointer_cast<scope_decl>(member))
     {
-      lock_guard<recursive_mutex> lock(scope->get_mutex());
+      lock_guard<recursive_mutex> lock(scope->priv_->members_mutex_);
       scope->priv_-> member_scopes_.push_back(m);
     }
 
@@ -9378,7 +9380,7 @@ remove_member_decl(scope_decl_sptr scope,
 		   decl_base_sptr member)
 {
   {
-    lock_guard<recursive_mutex> lock(scope->get_mutex());
+    lock_guard<recursive_mutex> lock(scope->priv_->members_mutex_);
     for (auto i = scope->priv_->members_.begin();
 	 i < scope->priv_->members_.end(); ++i)
       {
@@ -9401,7 +9403,7 @@ remove_member_decl(scope_decl_sptr scope,
   scope_decl_sptr m_scope = dynamic_pointer_cast<scope_decl>(member);
   if (m_scope)
     {
-      lock_guard<recursive_mutex> lock(scope->get_mutex());
+      lock_guard<recursive_mutex> lock(scope->priv_->members_mutex_);
       for (auto i = scope->priv_->member_scopes_.begin();
 	   i != scope->priv_->member_scopes_.end();
 	   ++i)
@@ -9541,7 +9543,7 @@ scope_decl::find_iterator_for_member(const decl_base* decl,
   if (!decl)
     return false;
 
-  lock_guard<recursive_mutex> lock(get_mutex());
+  lock_guard<recursive_mutex> lock(priv_->members_mutex_);
   if (get_member_decls().empty())
     {
       i = get_member_decls().end();
@@ -14253,7 +14255,7 @@ lookup_node_in_scope(const list<string>& fqn,
     {
       new_scope.reset();
       it_is_last = iterator_is_last(fqn, c);
-      lock_guard<recursive_mutex> lock(cur_scope->get_mutex());
+      lock_guard<recursive_mutex> lock(cur_scope->priv_->members_mutex_);
       for (scope_decl::declarations::const_iterator m =
 	     cur_scope->get_member_decls().begin();
 	   m != cur_scope->get_member_decls().end();
@@ -14357,7 +14359,7 @@ lookup_type_in_scope(const type_base& type,
   if (a.empty())
     {
       interned_string n = get_type_name(type, false);
-      lock_guard<recursive_mutex> lock(scope->get_mutex());
+      lock_guard<recursive_mutex> lock(scope->priv_->members_mutex_);
       for (scope_decl::declarations::const_iterator i =
 	     scope->get_member_decls().begin();
 	   i != scope->get_member_decls().end();
@@ -14372,7 +14374,7 @@ lookup_type_in_scope(const type_base& type,
     {
       first_scope = a.back();
       interned_string scope_name, cur_scope_name = first_scope->get_name();
-      lock_guard<recursive_mutex> lock(scope->get_mutex());
+      lock_guard<recursive_mutex> lock(scope->priv_->members_mutex_);
       for (scope_decl::scopes::const_iterator i =
 	     scope->get_member_scopes().begin();
 	   i != scope->get_member_scopes().end();
@@ -16014,22 +16016,22 @@ maybe_update_types_lookup_map(const shared_ptr<TypeArtifact> type)
     {
       if (auto m = c->priv_->get_types().get_type_map(typeid(*type.get())))
 	maybe_update_types_lookup_map<TypeArtifact>(type, *m,
-						    c->priv_->get_mutex());
+						    c->priv_->types_mutex_);
 
       if (auto m = c->get_type_per_loc_map().get_type_map(typeid(*type.get())))
 	maybe_update_types_lookup_map<TypeArtifact>(type, *m,
-						    c->priv_->get_mutex(),
+						    c->priv_->types_mutex_,
 						    /*use_type_name_as_key*/false);
 
       if (corpus *g = c->get_group())
 	{
 	  if (auto m = g->priv_->get_types().get_type_map(typeid(*type.get())))
 	    maybe_update_types_lookup_map<TypeArtifact>(type, *m,
-							c->priv_->get_mutex());
+							c->priv_->types_mutex_);
 
 	  if (auto m = g->get_type_per_loc_map().get_type_map(typeid(*type.get())))
 	    maybe_update_types_lookup_map<TypeArtifact>(type, *m,
-							c->priv_->get_mutex(),
+							c->priv_->types_mutex_,
 							/*use_type_name_as_key*/false);
 	}
     }
@@ -16747,7 +16749,6 @@ maybe_adjust_canonical_type(const type_base_sptr& canonical,
 
   if (cou)
     {
-      lock_guard<recursive_mutex> lock(cou->get_mutex());
       // Ensure that the canonical type has the union of the member
       // functions, variables, and member types of the types that are
       // in its class of equivalence.  This way, just emitting a
@@ -16779,14 +16780,15 @@ maybe_adjust_canonical_type(const type_base_sptr& canonical,
 	  // theirs.
 	  auto mem_fns = cl->get_member_functions_copy();
 	  for (auto mem_fn : mem_fns)
-	    if (mem_fn->get_symbol())
+	    if (auto missing_symbol = mem_fn->get_symbol())
 	      {
 		string n = mem_fn->get_linkage_name();
 		if (n.empty())
 		  n = mem_fn->get_name();
 
 		{
-		  lock_guard<recursive_mutex> lock(canonical_class->get_mutex());
+		  lock_guard<recursive_mutex>
+		    lock(canonical_class->class_or_union::priv_->member_functions_mutex_);
 		  method_decl *m = canonical_class->find_member_function(n);
 		  if (!m)
 		    {
@@ -16798,12 +16800,13 @@ maybe_adjust_canonical_type(const type_base_sptr& canonical,
 		    }
 		  if (m)
 		    {
-		      elf_symbol_sptr s1 = mem_fn->get_symbol();
-		      if (s1 && !m->get_symbol())
-			// Method 'm' in the canonical type is not
-			// linked to the underlying symbol of '*i'.
-			// Let's link it now.
-			m->set_symbol(s1);
+		      if (!m->get_symbol())
+			{
+			  // Method 'm' in the canonical type is not
+			  // linked to the underlying symbol of '*i'.
+			  // Let's link it now.
+			  m->set_symbol(missing_symbol);
+			}
 		    }
 		  else
 		    if (!is_anonymous_type(cl)
@@ -16860,12 +16863,11 @@ maybe_adjust_canonical_type(const type_base_sptr& canonical,
 
   if (canonical_class)
     {
-      lock_guard<recursive_mutex> lock(canonical_class->get_mutex());
-
       if (auto abi_corpus = canonical_class->get_corpus())
 	{
-	  for (auto fn : canonical_class->get_member_functions())
+	  for (auto fn : canonical_class->get_member_functions_copy())
 	    {
+	      ABG_ASSERT(fn && fn->get_type());
 	      if (elf_symbol_sptr sym = fn->get_symbol())
 		{
 		  if (sym->is_defined() && sym->is_public())
@@ -18203,6 +18205,8 @@ namespace_decl::is_empty_or_has_empty_sub_namespaces() const
   if (is_empty())
     return true;
 
+  lock_guard<recursive_mutex> lock(scope_decl::priv_->members_mutex_);
+
   for (declarations::const_iterator i = get_member_decls().begin();
        i != get_member_decls().end();
        ++i)
@@ -18685,6 +18689,7 @@ qualified_type_def::set_underlying_type(const type_base_sptr& t)
 	// Now that the name has been updated, we need to update the
 	// lookup maps accordingly.
 	scope_decl::declarations::iterator i;
+	lock_guard<recursive_mutex> lock(s->priv_->members_mutex_);
 	if (s->find_iterator_for_member(this, i))
 	  maybe_update_types_lookup_map(*i);
 	else
@@ -25099,6 +25104,7 @@ size_t
 class_or_union::get_num_anonymous_member_classes() const
 {
   int result = 0;
+  lock_guard<recursive_mutex> lock(scope_decl::priv_->members_mutex_);
   for (member_types::const_iterator it = get_member_types().begin();
        it != get_member_types().end();
        ++it)
@@ -25117,6 +25123,7 @@ size_t
 class_or_union::get_num_anonymous_member_unions() const
 {
   int result = 0;
+  lock_guard<recursive_mutex> lock(scope_decl::priv_->members_mutex_);
   for (member_types::const_iterator it = get_member_types().begin();
        it != get_member_types().end();
        ++it)
@@ -25135,6 +25142,7 @@ size_t
 class_or_union::get_num_anonymous_member_enums() const
 {
   int result = 0;
+  lock_guard<recursive_mutex> lock(scope_decl::priv_->members_mutex_);
   for (member_types::const_iterator it = get_member_types().begin();
        it != get_member_types().end();
        ++it)
@@ -25172,7 +25180,7 @@ add_data_member(class_or_union_sptr cou,
   ABG_ASSERT(!has_scope(v));
 
   {
-    lock_guard<recursive_mutex> lock(cou->get_mutex());
+    lock_guard<recursive_mutex> lock(cou->priv_->data_members_mutex_);
     cou->priv_->data_members_.push_back(v);
   }
   add_member_decl(static_pointer_cast<scope_decl>(cou), v);
@@ -25328,7 +25336,6 @@ class_or_union::find_data_member(const var_decl_sptr& v) const
 const class_or_union::data_members&
 class_or_union::get_non_static_data_members() const
 {
-  lock_guard<recursive_mutex> lock(get_mutex());
   return priv_->non_static_data_members_;
 }
 
@@ -25339,7 +25346,6 @@ class_or_union::get_non_static_data_members() const
 const class_or_union::data_members&
 class_or_union::get_static_data_members() const
 {
-  lock_guard<recursive_mutex> lock(get_mutex());
   return priv_->static_data_members_;
 }
 
@@ -26271,7 +26277,7 @@ class_decl::class_decl(const environment& env, const string& name,
 void
 class_decl::on_canonical_type_set()
 {
-  lock_guard<recursive_mutex> lock(get_mutex());
+  lock_guard<recursive_mutex> lock(priv_->virtual_mem_fns_mutex_);
   sort_virtual_mem_fns();
 
   for (class_decl::virtual_mem_fn_map_type::iterator i =
@@ -26381,7 +26387,7 @@ class_decl::get_virtual_mem_fns_map() const
 void
 class_decl::sort_virtual_mem_fns()
 {
-  lock_guard<recursive_mutex> lock(get_mutex());
+  lock_guard<recursive_mutex> lock(priv_->virtual_mem_fns_mutex_);
   sort_virtual_member_functions(priv_->virtual_mem_fns_);
 }
 
@@ -27033,7 +27039,7 @@ add_member_function(class_or_union_sptr cou,
       if (is_virtual)
 	{
 	  set_member_function_virtuality(f, is_virtual, vtable_offset);
-	  lock_guard<recursive_mutex> lock(cou->get_mutex());
+	  lock_guard<recursive_mutex> lock(klass->priv_->virtual_mem_fns_mutex_);
 	  sort_virtual_member_functions(klass->priv_->virtual_mem_fns_);
 	}
     }
@@ -27056,7 +27062,7 @@ fixup_virtual_member_function(method_decl_sptr method)
 
   class_decl::member_functions::const_iterator m;
   {
-    lock_guard<recursive_mutex> lock(klass->get_mutex());
+    lock_guard<recursive_mutex> lock(klass->priv_->virtual_mem_fns_mutex_);
     for (m = klass->priv_->virtual_mem_fns_.begin();
 	 m != klass->priv_->virtual_mem_fns_.end();
 	 ++m)
@@ -27074,7 +27080,7 @@ fixup_virtual_member_function(method_decl_sptr method)
     return;
 
   {
-    lock_guard<recursive_mutex> lock(klass->get_mutex());
+    lock_guard<recursive_mutex> lock(klass->priv_->virtual_mem_fns_mutex_);
     class_decl::virtual_mem_fn_map_type::iterator i =
       klass->priv_->virtual_mem_fns_map_.find(voffset);
     if (i == klass->priv_->virtual_mem_fns_map_.end())
@@ -27150,7 +27156,7 @@ class_decl::has_vtable() const
 ssize_t
 class_decl::get_biggest_vtable_offset() const
 {
-  lock_guard<recursive_mutex> lock(get_mutex());
+  lock_guard<recursive_mutex> lock(priv_->virtual_mem_fns_mutex_);
   ssize_t offset = -1;
   for (class_decl::virtual_mem_fn_map_type::const_iterator e =
 	 get_virtual_mem_fns_map().begin();
@@ -28607,8 +28613,13 @@ copy_missing_member_functions(class_or_union_sptr dest_class,
   class_or_union_sptr src =
     is_class_type(look_through_decl_only_class(src_class));
 
-  if (dest && dest->get_corpus()
-      && src && src->get_corpus()
+  if (!dest || !src)
+    return;
+
+  lock_guard<recursive_mutex> lock(dest->class_or_union::priv_->member_functions_mutex_);
+
+  if (dest->get_corpus()
+      && src->get_corpus()
       && dest->get_corpus() == src->get_corpus())
     {
       vector<method_decl_sptr> methods_to_copy;
@@ -28636,11 +28647,10 @@ copy_missing_member_functions(class_or_union_sptr dest_class,
 		     == method->get_linkage_name());
 	  ABG_ASSERT(copied_method->get_name()
 		     == method->get_name());
+	  auto method_type = copied_method->get_type();
+	  ABG_ASSERT(method_type);
 
-	  auto copied_mtype = copied_method->get_type();
-
-	  if (type_base_sptr method_type = copied_mtype)
-	    hash_and_canonicalize_type(method_type);
+	  hash_and_canonicalize_type(method_type);
 	}
     }
 }
@@ -28658,20 +28668,22 @@ copy_missing_member_functions(class_or_union_sptr dest_class,
 /// @param src_class the source class type to copy the data member
 /// from.
 void
-copy_missing_member_variables(class_or_union_sptr& dest_class,
-			      const class_or_union_sptr& src_class)
+copy_missing_member_variables(class_or_union_sptr dest_class,
+			      const class_or_union_sptr src_class)
 {
-  if (src_class)
-    {
-      for (auto& var : src_class->get_data_members())
-	if (!var->get_name().empty())
-	  if (!dest_class->find_data_member(var->get_name()))
-	    {
-	      var_decl_sptr copied_data_member =
-		copy_member_variable(dest_class, var);
-	      ABG_ASSERT(copied_data_member);
-	    }
-    }
+  if (!dest_class || !src_class)
+    return;
+
+  lock_guard<recursive_mutex> lock(dest_class->priv_->data_members_mutex_);
+
+  for (auto& var : src_class->get_data_members())
+    if (!var->get_name().empty())
+      if (!dest_class->find_data_member(var->get_name()))
+	{
+	  var_decl_sptr copied_data_member =
+	    copy_member_variable(dest_class, var);
+	  ABG_ASSERT(copied_data_member);
+	}
 }
 
 /// Copy the naming typedef from a named type to an unnamed one.
@@ -28795,8 +28807,11 @@ move_missing_member_types(class_or_union_sptr dest_class_or_union,
 			  class_or_union_sptr src_class_or_union)
 {
   if (dest_class_or_union && src_class_or_union)
-    for (auto member_type : src_class_or_union->get_member_types())
-      maybe_move_missing_member_type(dest_class_or_union, member_type);
+    {
+      lock_guard<recursive_mutex> lock(src_class_or_union->scope_decl::priv_->members_mutex_);
+      for (auto member_type : src_class_or_union->get_member_types())
+	maybe_move_missing_member_type(dest_class_or_union, member_type);
+    }
 }
 
 /// Turn equality of shared_ptr of union_decl into a deep equality;

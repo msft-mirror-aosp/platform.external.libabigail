@@ -591,6 +591,7 @@ struct scope_decl::priv
 {
   declarations members_;
   declarations sorted_members_;
+  recursive_mutex members_mutex_;
   type_base_sptrs_type member_types_;
   type_base_sptrs_type sorted_member_types_;
   scopes member_scopes_;
@@ -2191,7 +2192,7 @@ lookup_type(const shared_ptr<TypeArtifact>& t, const TUOrCorpus& toc)
   shared_ptr<TypeArtifact> result;
   interned_string type_name = get_type_name(t);
   {
-    lock_guard<mutex> lock(toc.priv_->mutex_);
+    lock_guard<mutex> lock(toc.priv_->types_mutex_);
     if (const auto& m = toc.priv_->get_types().get_type_map(typeid(*t)))
       result = lookup_type_in_map<TypeArtifact>(type_name, *m);
   }
@@ -2232,7 +2233,7 @@ lookup_type(const string& n, const TUOrCorpus& toc)
   shared_ptr<TypeArtifact> result;
   interned_string type_name = toc.get_environment().intern(n);
   {
-    std::lock_guard<recursive_mutex> lock(toc.priv_->get_mutex());
+    std::lock_guard<recursive_mutex> lock(toc.priv_->types_mutex_);
     if (auto m = toc.priv_->get_types().get_type_map(typeid(TypeArtifact)))
       result = lookup_type_in_map<TypeArtifact>(type_name, *m);
   }
@@ -2243,9 +2244,11 @@ lookup_type(const string& n, const TUOrCorpus& toc)
 struct class_or_union::priv
 {
   typedef_decl_wptr			naming_typedef_;
+  recursive_mutex			naming_typedef_mutex_;
   data_members				data_members_;
   data_members				static_data_members_;
   data_members				non_static_data_members_;
+  recursive_mutex			data_members_mutex_;
   member_functions			member_functions_;
   recursive_mutex			member_functions_mutex_;
   bool					member_functions_sorted_;
@@ -2479,6 +2482,7 @@ struct class_decl::priv
   unordered_map<string, base_spec_sptr>	bases_map_;
   member_functions				virtual_mem_fns_;
   virtual_mem_fn_map_type			virtual_mem_fns_map_;
+  recursive_mutex				virtual_mem_fns_mutex_;
   atomic<bool>					is_struct_;
 
   priv()

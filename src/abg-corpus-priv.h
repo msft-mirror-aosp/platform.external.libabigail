@@ -596,9 +596,11 @@ public:
     if (do_update || !fn_is_in_id_fns_map(fn))
       {
 	{
-	  lock_guard<recursive_mutex> lock(mutex_);
 	  if (!fn_is_in_id_fns_map(fn))
-	    fns_.push_back(fn);
+	    {
+	      lock_guard<recursive_mutex> lock(mutex_);
+	      fns_.push_back(fn);
+	    }
 	}
 	add_fn_to_id_fns_map(fn);
       }
@@ -610,10 +612,12 @@ public:
   void
   add_var_to_exported(const var_decl_sptr& var)
   {
-    lock_guard<recursive_mutex> lock(maps_mutex_);
     if (!var_is_in_id_vars_map(var))
       {
-	vars_.push_back(var);
+	{
+	  lock_guard<recursive_mutex> lock(mutex_);
+	  vars_.push_back(var);
+	}
 	add_var_to_id_vars_map(var);
       }
   }
@@ -904,9 +908,13 @@ struct corpus::priv
   string					soname;
   string					architecture_name;
   translation_units				members;
+  recursive_mutex				members_mutex_;
   string_tu_map_type				path_tu_map;
+  recursive_mutex				path_tu_map_mutex_;
   vector<const function_decl*>			fns;
+  mutex					fns_mutex_;
   vector<var_decl_sptr>			vars;
+  mutex					vars_mutex_;
   functions_set				undefined_fns;
   functions					sorted_undefined_fns;
   mutex					undefined_fns_mutex_;
@@ -928,6 +936,7 @@ struct corpus::priv
   // data member.  Otherwise, the lookup must be made by looking into
   // the type maps of each translation unit.
   type_maps					types_;
+  recursive_mutex				types_mutex_;
   type_maps					type_per_loc_map_;
   std::atomic<bool>				do_compute_non_reachable_types_;
   std::atomic<bool>				types_are_canonicalized_;

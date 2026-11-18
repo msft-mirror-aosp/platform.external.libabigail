@@ -750,49 +750,54 @@ corpus::priv::remove_redundant_functions()
   // This set cannot contain two identical function, by construction.
   functions_set_type fns_set;
 
-  lock_guard<recursive_mutex> lock(get_mutex());
-  // Perform the de-duplication by filing fns_set with the content of
-  // fns.
-  for (auto& f : fns)
-    fns_set.insert(get_canonical_function(f));
+  {
+    lock_guard<mutex> lock(fns_mutex_);
+    // Perform the de-duplication by filling fns_set with the content
+    // of fns.
+    for (auto& f : fns)
+      fns_set.insert(get_canonical_function(f));
 
-  // Clear the original non-deduplicated functions vector.
-  fns.clear();
+    // Clear the original non-deduplicated functions vector.
+    fns.clear();
 
-  // Fill fns back with the de-duplicated set of functions.
-  for (auto& f : fns_set)
-    fns.push_back(f);
+    // Fill fns back with the de-duplicated set of functions.
+    for (auto& f : fns_set)
+      fns.push_back(f);
+  }
 
   // Do something similar for the set of functions associated to each
   // function ID.
   exported_decls_builder_sptr &b = exported_decls_builder;
   if (b)
-    for (auto& entry : b->priv_->id_fns_map_)
-      {
-	functions_set_type f_set;
-	if (entry.second.size() > 1)
-	  {
-	    for (auto& fn : entry.second)
-	      {
-		// Replace each one of the member functions associated
-		// with the linkage_name entry.first with the matching
-		// member function of the canonical class of its
-		// containing class.  That should reduce the number of
-		// functions in entry.second to just one, if there is
-		// no ODR violation.
-		auto canonical_function = get_canonical_function(fn);
-		f_set.insert(canonical_function);
-	      }
+    {
+      lock_guard<recursive_mutex> lock (b->priv_->maps_mutex_);
+      for (auto& entry : b->priv_->id_fns_map_)
+	{
+	  functions_set_type f_set;
+	  if (entry.second.size() > 1)
+	    {
+	      for (auto& fn : entry.second)
+		{
+		  // Replace each one of the member functions associated
+		  // with the linkage_name entry.first with the matching
+		  // member function of the canonical class of its
+		  // containing class.  That should reduce the number of
+		  // functions in entry.second to just one, if there is
+		  // no ODR violation.
+		  auto canonical_function = get_canonical_function(fn);
+		  f_set.insert(canonical_function);
+		}
 
-	    entry.second.clear();
-	    for (auto& fn : f_set)
-	      {
-		auto it = fns_set.find(fn);
-		if (it != fns_set.end())
-		  entry.second.insert(*it);
-	      }
-	  }
-      }
+	      entry.second.clear();
+	      for (auto& fn : f_set)
+		{
+		  auto it = fns_set.find(fn);
+		  if (it != fns_set.end())
+		    entry.second.insert(*it);
+		}
+	    }
+	}
+    }
 }
 
 /// Set the "compute-non-reachable-types' property of the corpus.
@@ -887,18 +892,22 @@ corpus::do_log(bool f)
 void
 corpus::add(const translation_unit_sptr& tu)
 {
-  lock_guard<recursive_mutex> lock(priv_->get_mutex());
-
-  ABG_ASSERT(priv_->members.insert(tu).second);
+  {
+    lock_guard<recursive_mutex> lock(priv_->members_mutex_);
+    ABG_ASSERT(priv_->members.insert(tu).second);
+  }
 
   // Update the path -> translation_unit map.
-  string_tu_map_type::const_iterator i =
-    priv_->path_tu_map.find(tu->get_absolute_path());
-  ABG_ASSERT(i == priv_->path_tu_map.end());
-  priv_->path_tu_map[tu->get_absolute_path()] = tu;
-  i = priv_->path_tu_map.find(tu->get_path());
-  if (i == priv_->path_tu_map.end())
-    priv_->path_tu_map[tu->get_path()] = tu;
+  {
+    lock_guard<recursive_mutex> lock(priv_->path_tu_map_mutex_);
+    string_tu_map_type::const_iterator i =
+      priv_->path_tu_map.find(tu->get_absolute_path());
+    ABG_ASSERT(i == priv_->path_tu_map.end());
+    priv_->path_tu_map[tu->get_absolute_path()] = tu;
+    i = priv_->path_tu_map.find(tu->get_path());
+    if (i == priv_->path_tu_map.end())
+      priv_->path_tu_map[tu->get_path()] = tu;
+  }
 
   tu->set_corpus(this);
 }
@@ -919,7 +928,7 @@ corpus::get_translation_units() const
 const translation_unit_sptr
 corpus::find_translation_unit(const string &path) const
 {
-  lock_guard<recursive_mutex> lock(priv_->get_mutex());
+  lock_guard<recursive_mutex> lock(priv_->path_tu_map_mutex_);
   string_tu_map_type::const_iterator i =
     priv_->path_tu_map.find(path);
 
@@ -935,7 +944,7 @@ corpus::find_translation_unit(const string &path) const
 void
 corpus::drop_translation_units()
 {
-  lock_guard<recursive_mutex> lock(priv_->get_mutex());
+  lock_guard<recursive_mutex> lock(priv_->members_mutex_);
   priv_->members.clear();
 }
 
@@ -1078,7 +1087,7 @@ corpus::get_types_not_reachable_from_public_interfaces() const
   if (!priv_->get_compute_non_reachable_types())
     return priv_->non_reachable_types_from_pub_ifaces_;
 
-  lock_guard<recursive_mutex> lock(priv_->get_mutex());
+  lock_guard<recursive_mutex> lock(priv_->types_mutex_);
   if (priv_->non_reachable_types_from_pub_ifaces_.empty())
     {
       const type_maps& types = get_types();
@@ -1601,7 +1610,7 @@ corpus::set_architecture_name(const string& arch)
 bool
 corpus::is_empty() const
 {
-  lock_guard<recursive_mutex> lock(priv_->get_mutex());
+  lock_guard<recursive_mutex> lock(priv_->members_mutex_);
   bool members_empty = true;
   for (translation_units::const_iterator i = priv_->members.begin(),
 					 e = priv_->members.end();

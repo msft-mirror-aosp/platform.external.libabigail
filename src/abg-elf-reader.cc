@@ -18,7 +18,7 @@
 #include <libgen.h>
 #include <fcntl.h>
 #include <elfutils/libdwfl.h>
-
+#include <mutex>
 
 #include "abg-symtab-reader.h"
 #include "abg-suppression-priv.h"
@@ -34,6 +34,10 @@ namespace abigail
 {
 
 using namespace elf_helpers;
+
+using std::mutex;
+using std::recursive_mutex;
+using std::lock_guard;
 
 namespace elf
 {
@@ -103,6 +107,7 @@ find_alt_dwarf_debug_info_link(Dwfl_Module *elf_module,
 /// Private data of the @ref elf::reader type.
 struct reader::priv
 {
+  std::recursive_mutex			mtx;
   reader&				rdr;
   Elf*					elf_handle		= nullptr;
   Elf_Scn*				symtab_section		= nullptr;
@@ -249,30 +254,41 @@ struct reader::priv
 					   ? nullptr
 					   : &raw_formated_di_root_paths);
 
-    // Create a handle to the DWARF Front End Library that we'll need.
-    dwfl_handle = elf_helpers::create_new_dwfl_handle(offline_callbacks);
+    {
+      lock_guard<recursive_mutex> lock(mtx);
+      // Create a handle to the DWARF Front End Library that we'll need.
+      dwfl_handle = elf_helpers::create_new_dwfl_handle(offline_callbacks);
+    }
 
     const string& elf_path = rdr.corpus_path();
     // Get the set of addresses that make up the ELF file we are
     // looking at.
-    elf_module =
-      dwfl_report_offline(dwfl_handle.get(),
-			  basename(const_cast<char*>(elf_path.c_str())),
-			  elf_path.c_str(), -1);
-    dwfl_report_end(dwfl_handle.get(), 0, 0);
-    ABG_ASSERT(elf_module);
+    {
+      lock_guard<recursive_mutex> lock(mtx);
+      elf_module =
+	dwfl_report_offline(dwfl_handle.get(),
+			    basename(const_cast<char*>(elf_path.c_str())),
+			    elf_path.c_str(), -1);
+      dwfl_report_end(dwfl_handle.get(), 0, 0);
+      ABG_ASSERT(elf_module);
+    }
 
     // Finally, get and handle at the representation of the ELF file
     // we've just cracked open.
     GElf_Addr bias = 0;
-    elf_handle = dwfl_module_getelf(elf_module, &bias);
-    ABG_ASSERT(elf_handle);
+    {
+      lock_guard<recursive_mutex> lock(mtx);
+      elf_handle = dwfl_module_getelf(elf_module, &bias);
+      ABG_ASSERT(elf_handle);
+    }
   }
 
   /// Clear the resources related to the alternate DWARF data.
   void
   clear_alt_dwarf_debug_info_data()
   {
+    lock_guard<recursive_mutex> lock(mtx);
+
     if (alt_dwarf_fd != -1)
       {
         if (alt_dwarf_handle)
@@ -294,15 +310,23 @@ struct reader::priv
   {
     ABG_ASSERT(dwfl_handle);
 
+    lock_guard<recursive_mutex> lock(mtx);
+
     if (dwarf_handle)
       return;
 
     Dwarf_Addr bias = 0;
+
     dwarf_handle = dwfl_module_getdwarf(elf_module, &bias);
     alt_dwarf_handle = dwarf_getalt(dwarf_handle);
     if (alt_dwarf_handle)
-      found_alt_dwarf_file = true;
+      {
+	lock_guard<recursive_mutex> lock(mtx);
+	found_alt_dwarf_file = true;
+      }
+
     find_alt_dwarf_debug_info_link(elf_module, alt_dwarf_path);
+
     if (!found_alt_dwarf_file)
       locate_alt_dwarf_file();
   }
@@ -315,6 +339,8 @@ struct reader::priv
   bool
   locate_alt_dwarf_file()
   {
+    lock_guard<recursive_mutex> lock(mtx);
+
     if (!alt_dwarf_path.empty())
       {
         string alt_dwarf_base_name;
@@ -341,6 +367,8 @@ struct reader::priv
   void
   clear_alt_ctf_debug_info_data()
   {
+    lock_guard<recursive_mutex> lock(mtx);
+
     if (alt_ctf_fd != -1)
       {
 	close(alt_ctf_fd);
@@ -360,6 +388,8 @@ struct reader::priv
   void
   locate_alt_ctf_debug_info()
   {
+    lock_guard<recursive_mutex> lock(mtx);
+
     if (alt_ctf_section)
       return;
 
@@ -415,6 +445,8 @@ struct reader::priv
   void
   locate_ctf_debug_info()
   {
+    lock_guard<recursive_mutex> lock(mtx);
+
     ABG_ASSERT(elf_handle);
 
     ctf_section = elf_helpers::find_section_by_name(elf_handle, ".ctf");
