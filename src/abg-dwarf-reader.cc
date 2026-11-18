@@ -12154,13 +12154,14 @@ add_or_update_class_type(reader&	 rdr,
 
 	      {
 		lock_guard<recursive_mutex> lock(result->get_mutex());
-		if (dm->get_name().empty()
-		    || !result->find_data_member(dm))
-		  {
-		    add_data_member(result, dm, access, is_laid_out,
+		if (auto found_dm = result->find_data_member(dm))
+		  if (!dm->get_name().empty()
+		      || (uint64_t)offset_in_bits == get_data_member_offset(found_dm))
+		    continue;
+
+		add_data_member(result, dm, access, is_laid_out,
 				    is_static, offset_in_bits);
-		    ABG_ASSERT(has_scope(dm));
-		  }
+		ABG_ASSERT(has_scope(dm));
 	      }
 	    }
 	  // Handle member functions;

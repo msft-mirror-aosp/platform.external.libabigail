@@ -6266,18 +6266,20 @@ build_class_decl(reader&		rdr,
 	      if (var_decl_sptr v =
 		  build_var_decl(rdr, p, /*add_to_cur_scope=*/false))
 		{
-		  if (decl->find_data_member(v))
-		    {
-		      // We are in updating mode and the current
-		      // version of this class already has this data
-		      // member, so we are not going to add it again.
-		      // So we need to discard the data member we have
-		      // built (and that was pushed to the current
-		      // stack of decls built) and move on.
-		      decl_base_sptr d = rdr.pop_decl();
-		      ABG_ASSERT(is_var_decl(d));
-		      continue;
-		    }
+		  if (auto dm = decl->find_data_member(v))
+		    if (!v->get_name().empty()
+			|| (offset_in_bits == get_data_member_offset(dm)))
+		      {
+			// We are in updating mode and the current
+			// version of this class already has this data
+			// member, so we are not going to add it again.
+			// So we need to discard the data member we have
+			// built (and that was pushed to the current
+			// stack of decls built) and move on.
+			decl_base_sptr d = rdr.pop_decl();
+			ABG_ASSERT(is_var_decl(d));
+			continue;
+		      }
 
 		  if (!variable_is_suppressed(rdr, decl, *v))
 		    {
