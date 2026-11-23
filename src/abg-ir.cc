@@ -24324,7 +24324,7 @@ function_decl::is_variadic() const
 interned_string
 function_decl::get_id(const elf_symbol_sptr& s) const
 {
-  const environment& env = get_type()->get_environment();
+  const environment& env = get_environment();
   std::ostringstream id;
   id << get_pretty_representation(/*internal=*/true, /*qualified_name*/true);
   if (s)
@@ -28615,8 +28615,9 @@ copy_missing_member_functions(class_or_union_sptr dest_class,
 
       for (auto& method : src->get_member_functions())
 	{
-	  if (!copy_virtual_functions
-	      && get_member_function_is_virtual(method))
+	  if (!method->get_type()
+	      || (!copy_virtual_functions
+		  && get_member_function_is_virtual(method)))
 	    continue;
 
 	  string n = method->get_linkage_name();
