@@ -23682,7 +23682,7 @@ struct function_decl::priv
   recursive_mutex	mutex_;
   bool			declared_inline_;
   decl_base::binding	binding_;
-  function_type_wptr	type_;
+  function_type_sptr	type_;
   function_type*	naked_type_;
   elf_symbol_sptr	symbol_;
 
@@ -23955,9 +23955,7 @@ function_decl::get_first_non_artificial_parm() const
 /// @return the type of the current instance of @ref function_decl.
 const function_type_sptr
 function_decl::get_type() const
-{
-  return priv_->type_.lock();
-}
+{return priv_->type_;}
 
 /// Fast getter of the type of the current instance of @ref function_decl.
 ///
