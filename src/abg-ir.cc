@@ -16761,7 +16761,6 @@ maybe_adjust_canonical_type(const type_base_sptr& canonical,
 				    /*copy_virtual_mem_fns=*/true);
       copy_missing_member_variables(cou, is_class_or_union_type(type));
       copy_missing_naming_typedef(is_decl(canonical), is_decl(type));
-      move_missing_member_types(cou, is_class_or_union_type(type));
 
       class_or_union_sptr clazz = is_class_or_union_type(type);
       clazz = look_through_decl_only_class(clazz);
@@ -28774,10 +28773,10 @@ maybe_move_missing_member_type(class_or_union_sptr dest_class_or_union,
     dest_class_or_union->find_member_type(decl_of_type->get_name());
   if (!member_type)
     perform_the_move = true;
-  else if (typedef_decl_sptr t = is_typedef(member_type))
+  else
     {
       if (type_base* c1 = src_member_type->get_naked_canonical_type())
-	if (type_base* c2 = t->get_naked_canonical_type())
+	if (type_base* c2 = member_type->get_naked_canonical_type())
 	  if (c1 != c2)
 	    perform_the_move = true;
     }

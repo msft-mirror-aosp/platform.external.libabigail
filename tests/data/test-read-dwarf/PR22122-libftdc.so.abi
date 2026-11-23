@@ -820,22 +820,6 @@
     <pointer-type-def type-id='type-id-31' size-in-bits='64' hash='cf4f61ea75a1f228' id='type-id-104'/>
     <namespace-decl name='mongo'>
     <class-decl name='__anonymous_struct__' visibility='default' is-anonymous='yes' is-declaration-only='yes' hash='6e16a8b45ba20efe' id='type-id-53'>
-      <member-type access='private'>
-        <class-decl name='__anonymous_struct__' is-struct='yes' visibility='default' is-anonymous='yes' is-declaration-only='yes' hash='06a7e79e58e624d7' id='type-id-113'>
-          <member-function access='public' static='yes'>
-            <function-decl name='load' type-id='type-id-117' mangled-name='_ZN5mongo8DataType7HandlerINS_10FTDCVarIntEvE4loadEPS2_PKcmPml' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZN5mongo8DataType7HandlerINS_10FTDCVarIntEvE4loadEPS2_PKcmPml'/>
-          </member-function>
-          <member-function access='public' static='yes'>
-            <function-decl name='store' type-id='type-id-114' mangled-name='_ZN5mongo8DataType7HandlerINS_10FTDCVarIntEvE5storeERKS2_PcmPml' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZN5mongo8DataType7HandlerINS_10FTDCVarIntEvE5storeERKS2_PcmPml'/>
-          </member-function>
-          <member-function access='public' static='yes'>
-            <function-decl name='load' type-id='type-id-117' mangled-name='_ZN5mongo8DataType7HandlerINS_7BSONObjEvE4loadEPS2_PKcmPml' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZN5mongo8DataType7HandlerINS_7BSONObjEvE4loadEPS2_PKcmPml'/>
-          </member-function>
-          <member-function access='public' static='yes'>
-            <function-decl name='load' type-id='type-id-117' mangled-name='_ZN5mongo8DataType7HandlerINS_9ValidatedINS_7BSONObjEEEvE4loadEPS4_PKcmPml' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZN5mongo8DataType7HandlerINS_9ValidatedINS_7BSONObjEEEvE4loadEPS4_PKcmPml'/>
-          </member-function>
-        </class-decl>
-      </member-type>
       <data-member access='public' static='yes'>
         <var-decl name='kPeriodMillisDefault' type-id='type-id-49' mangled-name='_ZN5mongo10FTDCConfig20kPeriodMillisDefaultE' visibility='default' elf-symbol-id='_ZN5mongo10FTDCConfig20kPeriodMillisDefaultE'/>
       </data-member>
@@ -1069,6 +1053,26 @@
       </member-function>
     </class-decl>
     </namespace-decl>
+    <namespace-decl name='mongo'>
+      <class-decl name='__anonymous_struct__' is-struct='yes' visibility='default' is-anonymous='yes' is-declaration-only='yes' hash='6e16a8b45ba20efe' id='type-id-53'>
+        <member-type access='private'>
+          <class-decl name='__anonymous_struct__' is-struct='yes' visibility='default' is-anonymous='yes' is-declaration-only='yes' hash='06a7e79e58e624d7' id='type-id-113'>
+            <member-function access='public' static='yes'>
+              <function-decl name='load' type-id='type-id-117' mangled-name='_ZN5mongo8DataType7HandlerINS_10FTDCVarIntEvE4loadEPS2_PKcmPml' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZN5mongo8DataType7HandlerINS_10FTDCVarIntEvE4loadEPS2_PKcmPml'/>
+            </member-function>
+            <member-function access='public' static='yes'>
+              <function-decl name='store' type-id='type-id-114' mangled-name='_ZN5mongo8DataType7HandlerINS_10FTDCVarIntEvE5storeERKS2_PcmPml' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZN5mongo8DataType7HandlerINS_10FTDCVarIntEvE5storeERKS2_PcmPml'/>
+            </member-function>
+            <member-function access='public' static='yes'>
+              <function-decl name='load' type-id='type-id-117' mangled-name='_ZN5mongo8DataType7HandlerINS_7BSONObjEvE4loadEPS2_PKcmPml' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZN5mongo8DataType7HandlerINS_7BSONObjEvE4loadEPS2_PKcmPml'/>
+            </member-function>
+            <member-function access='public' static='yes'>
+              <function-decl name='load' type-id='type-id-117' mangled-name='_ZN5mongo8DataType7HandlerINS_9ValidatedINS_7BSONObjEEEvE4loadEPS4_PKcmPml' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZN5mongo8DataType7HandlerINS_9ValidatedINS_7BSONObjEEEvE4loadEPS4_PKcmPml'/>
+            </member-function>
+          </class-decl>
+        </member-type>
+        </class-decl>
+      </namespace-decl>
     <reference-type-def kind='lvalue' type-id='type-id-53' size-in-bits='64' hash='c2f26b30b69594f6' id='type-id-119'/>
     <reference-type-def kind='rvalue' type-id='type-id-53' size-in-bits='64' hash='ec8dd3880e105907' id='type-id-159'/>
     <pointer-type-def type-id='type-id-53' size-in-bits='64' hash='a303839dd9b2a7ad' id='type-id-74'/>
@@ -1087,29 +1091,6 @@
     <type-decl name='sizetype' size-in-bits='64' hash='3e84f1a1648448f5' id='type-id-1'/>
     <namespace-decl name='std'>
     <class-decl name='__anonymous_struct__' visibility='default' is-anonymous='yes' is-declaration-only='yes' hash='9d622721b1cf0e3d' id='type-id-59'>
-      <member-type access='private'>
-        <class-decl name='__anonymous_struct__' visibility='default' is-anonymous='yes' is-declaration-only='yes' hash='0d7b76410c44460e' id='type-id-170'>
-          <member-function access='public' destructor='yes' vtable-offset='0'>
-            <function-decl name='~_Impl_base' type-id='type-id-171' mangled-name='_ZNSt6thread10_Impl_baseD0Ev' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZNSt6thread10_Impl_baseD0Ev'/>
-          </member-function>
-          <member-function access='public' destructor='yes' vtable-offset='0'>
-            <function-decl name='~_Impl_base' type-id='type-id-171' mangled-name='_ZNSt6thread10_Impl_baseD2Ev' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZNSt6thread10_Impl_baseD2Ev'/>
-          </member-function>
-        </class-decl>
-      </member-type>
-      <member-type access='private'>
-        <class-decl name='__anonymous_struct__' is-struct='yes' visibility='default' is-anonymous='yes' is-declaration-only='yes' hash='46ae8942c368c2e5' id='type-id-167'>
-          <member-function access='public' vtable-offset='2'>
-            <function-decl name='_M_run' type-id='type-id-168' mangled-name='_ZNSt6thread5_ImplISt12_Bind_simpleIFSt5_BindIFSt7_Mem_fnIMN5mongo14FTDCControllerEFvvEEPS5_EEvEEE6_M_runEv' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZNSt6thread5_ImplISt12_Bind_simpleIFSt5_BindIFSt7_Mem_fnIMN5mongo14FTDCControllerEFvvEEPS5_EEvEEE6_M_runEv'/>
-          </member-function>
-        </class-decl>
-      </member-type>
-      <member-type access='private'>
-        <typedef-decl name='type' type-id='type-id-59' hash='9d622721b1cf0e3d' id='type-id-175'/>
-      </member-type>
-      <member-type access='private'>
-        <typedef-decl name='value_type' type-id='type-id-23' hash='373e98c998b99969' id='type-id-176'/>
-      </member-type>
       <member-function access='public'>
         <function-decl name='thread&lt;std::_Bind&lt;std::_Mem_fn&lt;void(mongo::FTDCController::*)()&gt;(mongo::FTDCController*)&gt;&gt;' type-id='type-id-163' mangled-name='_ZNSt6threadC2ISt5_BindIFSt7_Mem_fnIMN5mongo14FTDCControllerEFvvEEPS4_EEJEEEOT_DpOT0_' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZNSt6threadC2ISt5_BindIFSt7_Mem_fnIMN5mongo14FTDCControllerEFvvEEPS4_EEJEEEOT_DpOT0_'/>
       </member-function>
@@ -1159,7 +1140,30 @@
         <function-decl name='_M_emplace_back_aux&lt;longlong&gt;' type-id='type-id-157' mangled-name='_ZNSt6vectorImSaImEE19_M_emplace_back_auxIJxEEEvDpOT_' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZNSt6vectorImSaImEE19_M_emplace_back_auxIJxEEEvDpOT_'/>
       </member-function>
     </class-decl>
-    </namespace-decl>
+      <class-decl name='__anonymous_struct__' visibility='default' is-anonymous='yes' is-declaration-only='yes' hash='9d622721b1cf0e3d' id='type-id-59'>
+        <member-type access='private'>
+        <class-decl name='__anonymous_struct__' visibility='default' is-anonymous='yes' is-declaration-only='yes' hash='0d7b76410c44460e' id='type-id-170'>
+          <member-function access='public' destructor='yes' vtable-offset='0'>
+            <function-decl name='~_Impl_base' type-id='type-id-171' mangled-name='_ZNSt6thread10_Impl_baseD0Ev' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZNSt6thread10_Impl_baseD0Ev'/>
+          </member-function>
+          <member-function access='public' destructor='yes' vtable-offset='0'>
+            <function-decl name='~_Impl_base' type-id='type-id-171' mangled-name='_ZNSt6thread10_Impl_baseD2Ev' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZNSt6thread10_Impl_baseD2Ev'/>
+          </member-function>
+        </class-decl>
+        </member-type>
+        </class-decl>
+      </namespace-decl>
+    <namespace-decl name='std'>
+      <class-decl name='__anonymous_struct__' visibility='default' is-anonymous='yes' is-declaration-only='yes' hash='9d622721b1cf0e3d' id='type-id-59'>
+        <member-type access='private'>
+          <class-decl name='__anonymous_struct__' is-struct='yes' visibility='default' is-anonymous='yes' is-declaration-only='yes' hash='46ae8942c368c2e5' id='type-id-167'>
+            <member-function access='public' vtable-offset='2'>
+              <function-decl name='_M_run' type-id='type-id-168' mangled-name='_ZNSt6thread5_ImplISt12_Bind_simpleIFSt5_BindIFSt7_Mem_fnIMN5mongo14FTDCControllerEFvvEEPS5_EEvEEE6_M_runEv' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='_ZNSt6thread5_ImplISt12_Bind_simpleIFSt5_BindIFSt7_Mem_fnIMN5mongo14FTDCControllerEFvvEEPS5_EEvEEE6_M_runEv'/>
+            </member-function>
+          </class-decl>
+        </member-type>
+        </class-decl>
+      </namespace-decl>
     <pointer-type-def type-id='type-id-170' size-in-bits='64' hash='bddc9332a75436a0' id='type-id-172'/>
     <pointer-type-def type-id='type-id-167' size-in-bits='64' hash='bddc9332a75436a0#1' id='type-id-169'/>
     <namespace-decl name='std'>
@@ -1187,12 +1191,12 @@
     <pointer-type-def type-id='type-id-151' size-in-bits='64' hash='751f289040ec672d#1' id='type-id-153'/>
     <namespace-decl name='boost'>
       <namespace-decl name='core'>
-        <typedef-decl name='typeinfo' type-id='type-id-33' hash='838ebafa076aa8c5' id='type-id-177'/>
+        <typedef-decl name='typeinfo' type-id='type-id-33' hash='838ebafa076aa8c5' id='type-id-175'/>
       </namespace-decl>
     </namespace-decl>
     <namespace-decl name='boost'>
       <namespace-decl name='detail'>
-        <typedef-decl name='sp_typeinfo' type-id='type-id-177' hash='838ebafa076aa8c5' id='type-id-36'/>
+        <typedef-decl name='sp_typeinfo' type-id='type-id-175' hash='838ebafa076aa8c5' id='type-id-36'/>
       </namespace-decl>
     </namespace-decl>
     <typedef-decl name='int64_t' type-id='type-id-85' size-in-bits='64' hash='567f7af3a2d00f27' id='type-id-48'/>
@@ -1203,10 +1207,24 @@
       <typedef-decl name='Milliseconds' type-id='type-id-53' hash='6e16a8b45ba20efe' id='type-id-76'/>
     </namespace-decl>
     <namespace-decl name='mongo'>
-      <typedef-decl name='type' type-id='type-id-53' hash='6e16a8b45ba20efe' id='type-id-178'/>
+      <typedef-decl name='type' type-id='type-id-53' hash='6e16a8b45ba20efe' id='type-id-176'/>
     </namespace-decl>
-    <typedef-decl name='size_t' type-id='type-id-179' size-in-bits='64' hash='8b230c0ebd12548b' id='type-id-110'/>
+    <typedef-decl name='size_t' type-id='type-id-177' size-in-bits='64' hash='8b230c0ebd12548b' id='type-id-110'/>
     <typedef-decl name='size_type' type-id='type-id-112' size-in-bits='64' hash='8b230c0ebd12548b' id='type-id-162'/>
+    <namespace-decl name='std'>
+      <class-decl name='__anonymous_struct__' is-struct='yes' visibility='default' is-anonymous='yes' is-declaration-only='yes' hash='9d622721b1cf0e3d' id='type-id-59'>
+        <member-type access='private'>
+          <typedef-decl name='type' type-id='type-id-59' hash='9d622721b1cf0e3d' id='type-id-178'/>
+        </member-type>
+        </class-decl>
+      </namespace-decl>
+    <namespace-decl name='std'>
+      <class-decl name='__anonymous_struct__' is-struct='yes' visibility='default' is-anonymous='yes' is-declaration-only='yes' hash='9d622721b1cf0e3d' id='type-id-59'>
+        <member-type access='private'>
+          <typedef-decl name='value_type' type-id='type-id-23' hash='373e98c998b99969' id='type-id-179'/>
+        </member-type>
+        </class-decl>
+      </namespace-decl>
     <namespace-decl name='std'>
       <typedef-decl name='__type' type-id='type-id-59' hash='9d622721b1cf0e3d' id='type-id-180'/>
     </namespace-decl>
@@ -1214,13 +1232,13 @@
       <typedef-decl name='ptrdiff_t' type-id='type-id-85' size-in-bits='64' hash='567f7af3a2d00f27' id='type-id-116'/>
     </namespace-decl>
     <namespace-decl name='std'>
-      <typedef-decl name='size_t' type-id='type-id-179' size-in-bits='64' hash='8b230c0ebd12548b' id='type-id-112'/>
+      <typedef-decl name='size_t' type-id='type-id-177' size-in-bits='64' hash='8b230c0ebd12548b' id='type-id-112'/>
     </namespace-decl>
-    <typedef-decl name='uint64_t' type-id='type-id-179' size-in-bits='64' hash='8b230c0ebd12548b' id='type-id-149'/>
+    <typedef-decl name='uint64_t' type-id='type-id-177' size-in-bits='64' hash='8b230c0ebd12548b' id='type-id-149'/>
     <type-decl name='unnamed-enum-underlying-type-0' is-anonymous='yes' is-declaration-only='yes' hash='b627860a8f6d44c2' id='type-id-65'/>
     <type-decl name='unsigned int' size-in-bits='32' hash='e66b43f97c38e87a' id='type-id-181'/>
     <reference-type-def kind='rvalue' type-id='type-id-181' size-in-bits='64' hash='39dbcb4fbf9934f0' id='type-id-166'/>
-    <type-decl name='unsigned long int' size-in-bits='64' hash='da551c1631705dfe' id='type-id-179'/>
+    <type-decl name='unsigned long int' size-in-bits='64' hash='da551c1631705dfe' id='type-id-177'/>
     <type-decl name='variadic parameter type' hash='71b2481760aa01a8' id='type-id-182'/>
     <type-decl name='void' hash='8dcbc64750c3d4e3' id='type-id-80'/>
     <pointer-type-def type-id='type-id-80' hash='19e246ce75ee6a42' id='type-id-126'/>

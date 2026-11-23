@@ -2877,9 +2877,6 @@
         <member-type access='private'>
           <typedef-decl name='iterator_category' type-id='type-id-415' size-in-bits='8' hash='451b66490af18b93' id='type-id-417'/>
         </member-type>
-        <member-type access='private'>
-          <typedef-decl name='reference' type-id='type-id-73' size-in-bits='64' hash='8786717453aba85d' id='type-id-83'/>
-        </member-type>
       </class-decl>
     </namespace-decl>
     <namespace-decl name='std'>
@@ -2972,6 +2969,13 @@
     <namespace-decl name='mpl_'>
       <typedef-decl name='true_' type-id='type-id-512' size-in-bits='8' hash='e9f33e01ee92f9af' id='type-id-468'/>
     </namespace-decl>
+    <namespace-decl name='std'>
+      <class-decl name='iterator_traits&lt;char*&gt;' is-struct='yes' visibility='default' size-in-bits='8' hash='3bebbdc7c3bb6982' id='type-id-515'>
+        <member-type access='private'>
+          <typedef-decl name='reference' type-id='type-id-73' size-in-bits='64' hash='8786717453aba85d' id='type-id-83'/>
+        </member-type>
+        </class-decl>
+      </namespace-decl>
     <namespace-decl name='std'>
       <typedef-decl name='ptrdiff_t' type-id='type-id-462' size-in-bits='64' hash='567f7af3a2d00f27' id='type-id-516'/>
     </namespace-decl>
