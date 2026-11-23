@@ -18,9 +18,13 @@
 # race:^memmove
 # race:^memcmp
 
-race:^__pstl::__tbb_backend::*
-race:^rml::internal::MemoryPool::*
-race:^tbb::detail::d1::*
-race:^tbb::detail::r1::*
-race:operator delete[]
-race:memcmp
+#race:^__pstl::__tbb_backend::*
+#race:^rml::internal::MemoryPool::*
+#race:^tbb::detail::d1::*
+#race:^tbb::detail::r1::*
+#race:operator delete[]
+#race:memcmp
+#
+#race:^tbb::task::*
+#race:^tbb::internal::*
+

@@ -255,6 +255,13 @@ AC_ARG_ENABLE(multithreading,
 	      ENABLE_MULTITHREADING=$enableval,
 	      ENABLE_MULTITHREADING=auto)
 
+ENABLE_PARALLEL_SORT=auto
+AC_ARG_ENABLE(parallel-sort,
+	      AS_HELP_STRING([--enable-parallel-sort=yes|no|auto],
+			     [enable type sorting using parallel sort from the C++ standard library]),
+	      ENABLE_PARALLEL_SORT=$enableval,
+	      ENABLE_PARALELL_SORT=auto)
+
 ENABLE_INLINED_XXHASH=no
 AC_ARG_ENABLE(inlined-xxhash,
 	      AS_HELP_STRING([--enable-inlined-xxhash=yes|no],
@@ -329,14 +336,6 @@ if test x$CAN_SUPPORT_PARALLEL_SORT = xyes; then
   AC_LANG_POP([C++])
   CXXFLAGS="$ac_save_CXXFLAGS"
 
-fi
-
-if test x$HAS_EXECUTION_HEADER_FILE = xyes; then
-  AC_MSG_NOTICE([has <execution> header file])
-  AC_DEFINE([HAS_EXECUTION_HEADER_FILE], [1], [Define if C++17 and <execution> header file are supported])
-else
-  AC_MSG_NOTICE([Could not support parallel sort so defaulting back to C++$DEFAULT_CXX_STANDARD])
-  CXX_STANDARD=$DEFAULT_CXX_STANDARD
 fi
 
 dnl
@@ -608,25 +607,37 @@ AC_SUBST(LIBXML2_VERSION)
 AC_SUBST(XML_LIBS)
 AC_SUBST(XML_CFLAGS)
 
-dnl Check for dependency: tbb.
+dnl Check for TBB dependency & handle parallel sort enabling
 HAS_PARALLEL_SORT_SUPPORT=no
 if test x$HAS_EXECUTION_HEADER_FILE = xyes; then
-  TBB_VERSION=2018.2
-  
-  AC_MSG_NOTICE([using PKG_CONFIG_PATH=$PKG_CONFIG_PATH to check for tbb]);
-  FOUND_TBB=no
-  PKG_CHECK_MODULES(TBB, tbb >= $TBB_VERSION, FOUND_TBB=yes, FOUND_TBB=no)
-  if test x$FOUND_TBB = xyes; then
-     AC_DEFINE([HAS_PARALLEL_SORT_SUPPORT], 1,
-  	     [Defined if the system has parallel sort support])
-     AC_SUBST(TBB_VERSION)
-     AC_SUBST(TBB_LIBS)
-     AC_SUBST(TBB_CFLAGS)
-     AC_MSG_NOTICE([found libtbb, enabled support for parallel sort \o/])
-     HAS_PARALLEL_SORT_SUPPORT=yes
-  else
-     AC_MSG_NOTICE([no libtbb found, disabled support for parallel sort])
+  if test x$ENABLE_TSAN = xyes; then
+    AC_MSG_NOTICE([ThreadSanitizer is enabled so disabling parallel sort to avoid bad interactions between TBB and ThreadSanitizer])
+    ENABLE_PARALLEL_SORT=no
   fi
+  if test x$ENABLE_PARALLEL_SORT = xauto; then
+    ENABLE_PARALLEL_SORT=yes
+  fi
+  if test x$ENABLE_PARALLEL_SORT = xyes; then
+    AC_MSG_NOTICE([parallel sort is enabled, going ahead to see if it can be used])
+    TBB_VERSION=2018.2
+    AC_MSG_NOTICE([using PKG_CONFIG_PATH=$PKG_CONFIG_PATH to check for tbb]);
+    FOUND_TBB=no
+    PKG_CHECK_MODULES(TBB, tbb >= $TBB_VERSION, FOUND_TBB=yes, FOUND_TBB=no)
+    if test x$FOUND_TBB = xyes; then
+       AC_DEFINE([HAS_PARALLEL_SORT_SUPPORT], 1,
+    	     [Defined if the system has parallel sort support])
+       AC_SUBST(TBB_VERSION)
+       AC_SUBST(TBB_LIBS)
+       AC_SUBST(TBB_CFLAGS)
+       AC_MSG_NOTICE([found libtbb, enabled support for parallel sort \o/])
+       HAS_PARALLEL_SORT_SUPPORT=yes
+    else
+       AC_MSG_NOTICE([no libtbb found, disabled support for parallel sort])
+    fi
+  else
+    AC_MSG_NOTICE([parallel sort is disabled])
+  fi
+
 fi
 
 dnl Check for dependency: xxhash
@@ -1202,6 +1213,16 @@ if test x$ENABLE_INLINED_XXHASH = xyes; then
 fi
 
 CXXFLAGS="$CXXFLAGS -std=c++$CXX_STANDARD"
+
+if test x$HAS_EXECUTION_HEADER_FILE = xyes; then
+  AC_MSG_NOTICE([has <execution> header file])
+  AC_DEFINE([HAS_EXECUTION_HEADER_FILE], [1], [Define if C++17 and <execution> header file are supported])
+  TBB_CFLAGS="-DTBB_SUPPRESS_DEPRECATED_MESSAGES=1"
+  AC_SUBST(TBB_CFLAGS)
+else
+  AC_MSG_NOTICE([Could not support parallel sort so defaulting back to C++$DEFAULT_CXX_STANDARD])
+  CXX_STANDARD=$DEFAULT_CXX_STANDARD
+fi
 
 dnl Set a few Automake conditionals
 
@@ -1864,7 +1885,8 @@ AC_MSG_NOTICE([
     XML_LIBS					   : ${XML_LIBS}
     XML_CFLAGS					   : ${XML_CFLAGS}
     DEPS_LIBS					   : ${DEPS_LIBS}
-    DEPS_CPPFLAGS                                  : ${DEPS_CPPFLAGS}
+    DEPS_CPPFLAGS				   : ${DEPS_CPPFLAGS}
+    TBB_CFLAGS					   : ${TBB_CFLAGS}
     Python					   : ${PYTHON}
 
  OPTIONAL FEATURES:

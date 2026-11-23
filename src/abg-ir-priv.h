@@ -20,7 +20,7 @@
 #include <sstream>
 #include <mutex>
 #include <atomic>
-#ifdef HAS_EXECUTION_HEADER_FILE
+#ifdef HAS_PARALLEL_SORT_SUPPORT
 #include <execution>
 #endif
 #include <memory>
@@ -1753,7 +1753,7 @@ sort_types(IteratorType begin,
     {
       if (do_log)
 	std::cerr << "using sort(std::execution::seq, ...)\n";
-      std::sort(std::execution::par, begin, end, comp);
+      std::sort(std::execution::seq, begin, end, comp);
     }
 #else
   if (do_log)
