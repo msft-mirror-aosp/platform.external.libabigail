@@ -4624,7 +4624,7 @@ public:
   ///
   /// @param t the type to schedule for late canonicalization.
   void
-  schedule_type_for_late_canonicalization(const type_base_sptr &t)
+  schedule_type_for_late_canonicalization(const type_base_sptr t)
   {
     std::lock_guard<mutex> lock(types_to_canonicalize_mutex_);
     types_to_canonicalize().insert(t);

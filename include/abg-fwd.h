@@ -1692,13 +1692,13 @@ integral_type_has_harmless_name_change(const type_base_sptr& f,
 				       const type_base_sptr& s);
 
 void
-copy_missing_member_functions(class_or_union_sptr& dest_class,
-			      const class_or_union_sptr& src_class,
+copy_missing_member_functions(class_or_union_sptr dest_class,
+			      const class_or_union_sptr src_class,
 			      bool copy_virtual_functions);
 
 void
-copy_missing_member_variables(class_or_union_sptr& dest_class,
-			      const class_or_union_sptr& src_class);
+copy_missing_member_variables(class_or_union_sptr dest_class,
+			      const class_or_union_sptr src_class);
 
 type_base_sptr
 maybe_move_missing_member_type(class_or_union_sptr dest_class_or_union,

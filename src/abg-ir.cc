@@ -28598,8 +28598,8 @@ copy_member_function(union_decl_sptr union_type,
 /// on the destination one, then it's copied from the source class
 /// to the destination one.
 void
-copy_missing_member_functions(class_or_union_sptr& dest_class,
-			      const class_or_union_sptr& src_class,
+copy_missing_member_functions(class_or_union_sptr dest_class,
+			      const class_or_union_sptr src_class,
 			      bool copy_virtual_functions)
 {
   class_or_union_sptr dest =

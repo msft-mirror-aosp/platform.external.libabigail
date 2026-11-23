@@ -1082,7 +1082,7 @@ corpus::get_types_not_reachable_from_public_interfaces() const
   if (priv_->non_reachable_types_from_pub_ifaces_.empty())
     {
       const type_maps& types = get_types();
-      for (auto& type_wptr : types.get_types_sorted())
+      for (auto type_wptr : types.get_types_sorted())
 	{
 	  type_base_sptr t(type_wptr);
 	  if (auto clazz = is_class_or_union_type(t))
