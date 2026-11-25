@@ -1227,6 +1227,7 @@ fi
 dnl Set a few Automake conditionals
 
 AM_CONDITIONAL([ENABLE_THREAD_SANITIZER],[test "x$ENABLE_TSAN" = "xyes"])
+AM_CONDITIONAL([ENABLE_ADDRESS_SANITIZER],[test "x$ENABLE_ASAN" = "xyes"])
 AM_CONDITIONAL([CTF_READER],[test "x$ENABLE_CTF" = "xyes"])
 AM_CONDITIONAL([BTF_READER],[test "x$ENABLE_BTF" = "xyes"])
 AM_CONDITIONAL([ENABLE_LIBABIGAIL_MULTITHREADING],[test "x$ENABLE_MULTITHREADING" = "xyes"])
@@ -1239,6 +1240,19 @@ fi
 if test x$use_prefixed_includedir != x; then
   saved_CPPFLAGS="$CPPFLAGS"
   CPPFLAGS="-I${prefix}/include $CPPFLAGS"
+fi
+
+dnl Define a macro signalling that thread/address sanitizer enabling
+dnl
+
+if test x$ENABLE_TSAN = xyes; then
+   AC_DEFINE([WITH_THREAD_SANITIZER], 1,
+   	     [Define to 1 if the process is running with ThreadSanitizer])
+fi
+
+if test x$ENABLE_ASAN = xyes; then
+   AC_DEFINE([WITH_ADDRESS_SANITIZER], 1,
+   	     [Define to 1 if the process is running with AddressSanitizer])
 fi
 
 dnl Check if several decls and constant are defined in dependant

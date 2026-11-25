@@ -815,6 +815,10 @@ InOutSpec in_out_specs[] =
    "data/test-diff-filter/test-PR27598-report-0.txt",
    "output/test-diff-filter/test-PR27598-report-0.txt",
   },
+#ifndef WITH_THREAD_SANITIZER
+  // This test compares two Linux Kernel ABIXML files and consumes
+  // around 73GB of RAM when using ThreadSanitizer, so we are
+  // disabling it when running it.
   {
    "data/test-diff-filter/test-PR27995.abi",
    "data/test-diff-filter/test-PR27995.abi",
@@ -822,6 +826,7 @@ InOutSpec in_out_specs[] =
    "data/test-diff-filter/test-PR27995-report-0.txt",
    "output/test-diff-filter/test-PR27995-report-0.txt",
   },
+#endif
   {
    "data/test-diff-filter/test-PR28013-fn-variadic.c.0.abi",
    "data/test-diff-filter/test-PR28013-fn-variadic.c.1.abi",
