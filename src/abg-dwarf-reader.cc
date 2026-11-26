@@ -11330,6 +11330,11 @@ build_translation_unit_and_add_to_ir(reader&			rdr,
 		set_member_is_static(d, true);
 	      }
 	  }
+
+	if ((*v)->get_symbol())
+	  // The variable has a symbol so consider adding it to the
+	  // ABI.
+	  rdr.add_var_to_exported_or_undefined_decls(*v);
       }
 
   result->var_decls_to_re_add_to_tree().clear();
@@ -14999,6 +15004,7 @@ build_ir_node_from_die(reader&				rdr,
 	bool has_data_location = false;
 	has_data_location = rdr.get_variable_address(die, addr);
 
+	bool var_to_re_add_to_tree = false;
 	if ((v && has_data_location && is_class_type(var_scope))
 	    // This is most likely for a static data member's variable
 	    // that has data location ...
@@ -15018,13 +15024,16 @@ build_ir_node_from_die(reader&				rdr,
 	      // add_or_update_union_type.
 	      set_member_is_static(v, true);
 	    else if (is_global_scope(var_scope))
-	      // Some old DWARF emitters wrongly emit global variables
-	      // with linkage names that actually make these global
-	      // variables be static data members.  Let's thus stash
-	      // global variables for now, and when the TU is built, a
-	      // pass will look into them and put the one in the need
-	      // into their right scope.
-	      tu_ctxt->var_decls_to_re_add_to_tree().push_back(v);
+	      {
+		// Some old DWARF emitters wrongly emit global variables
+		// with linkage names that actually make these global
+		// variables be static data members.  Let's thus stash
+		// global variables for now, and when the TU is built, a
+		// pass will look into them and put the one in the need
+		// into their right scope.
+		tu_ctxt->var_decls_to_re_add_to_tree().push_back(v);
+		var_to_re_add_to_tree = true;
+	      }
 
 	    // Add the var to exported interface *only* if the
 	    // containing class (if any) has been associated to a die.
@@ -15035,7 +15044,7 @@ build_ir_node_from_die(reader&				rdr,
 							 tu_ctxt))
 		  rdr.add_var_to_exported_or_undefined_decls(v);
 	      }
-	    else
+	    else if (!var_to_re_add_to_tree)
 	      rdr.add_var_to_exported_or_undefined_decls(v);
 	    result = v;
 	  }
