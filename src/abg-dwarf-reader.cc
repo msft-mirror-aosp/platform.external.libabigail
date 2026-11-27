@@ -5897,6 +5897,14 @@ variable_is_suppressed(const reader& rdr,
 		       bool is_declaration_only,
 		       bool is_required_decl_spec = false);
 
+static decl_base_sptr
+maybe_strip_qualification(reader&				rdr,
+			  Dwarf_Die*				die,
+			  bool					called_from_public_decl,
+			  void*				where_addr,
+			  reader::tu_context_type_sptr		tu_ctxt,
+			  const qualified_type_def_sptr	t);
+
 /// This is what the die_parent_relations_builder_task actually does
 /// in its own thread.
 void
@@ -12477,7 +12485,10 @@ schedule_array_tree_for_late_canonicalization(const type_base_sptr& t,
     }
 }
 
-/// Strip qualification from a qualified type, when it makes sense.
+/// This is the implementation of the maybe_strip_qualification function.
+///
+/// Just like the later, it strips qualifications from a qualified
+/// type, when it makes sense.
 ///
 /// DWARF constructs "const reference".  This is redundant because a
 /// reference is always const.  The issue is these redundant types then
@@ -12499,8 +12510,8 @@ schedule_array_tree_for_late_canonicalization(const type_base_sptr& t,
 ///
 /// @return the stripped type or just return @p t.
 static decl_base_sptr
-maybe_strip_qualification(const qualified_type_def_sptr t,
-			  reader &rdr)
+maybe_strip_qualification_impl(const qualified_type_def_sptr t,
+			       reader &rdr)
 {
   if (!t)
     return t;
@@ -12598,6 +12609,69 @@ maybe_strip_qualification(const qualified_type_def_sptr t,
     }
 
   return result;
+}
+
+/// Strip qualification from a qualified type, when it makes sense.
+///
+/// DWARF constructs "const reference".  This is redundant because a
+/// reference is always const.  The issue is these redundant types then
+/// leak into the IR and make for bad diagnostics.
+///
+/// This function thus strips the const qualifier from the type in
+/// that case.  The function also applies CV-qualifiers of an array to
+/// the elements of the array.
+///
+/// Note that this functions edits the IR graph reachable from the
+/// qualified type, so callers must be aware of that.
+///
+/// Please note that this code might contain code to strip or massage
+/// other qualification-related cases like this in the future.
+///
+/// @param rdr the @ref reader to use.
+///
+/// @param die the DIE representing the type to strip const
+/// qualification from.
+///
+/// @param called_from_public_decl is true if this function has been
+/// initially called within the context of a public decl.
+///
+/// @param where_offset the offset of the DIE where we are "logically"
+/// positionned at, in the DIE tree.  This is useful when @p die is
+/// e.g, DW_TAG_partial_unit that can be included in several places in
+/// the DIE tree.
+///
+/// @param tu_ctxt the translation unit context to use in this
+/// function.
+///
+/// @param t the type to strip const qualification from.
+///
+/// @return the stripped type or just return @p t.
+static decl_base_sptr
+maybe_strip_qualification(reader&				rdr,
+			  Dwarf_Die*				die,
+			  bool					called_from_public_decl,
+			  void*				where_addr,
+			  reader::tu_context_type_sptr		tu_ctxt,
+			  const qualified_type_def_sptr	t)
+{
+  ABG_ASSERT(die);
+
+  // Ensure that the underlying type of T (represented by DIE as well)
+  // is added to its scope.  This is not obvious in a multithreaded
+  // environement because we might have to synchronize (wait a little
+  // bit) for the underlying type of T to be properly added to its
+  // scope.  Invoking build_ir_node_from_die on the underlying type
+  // ensures that it's added to its scope.  So let's invoke it here.
+  Dwarf_Die underlying_type_die;
+  decl_base_sptr utype_decl;
+  if (die_die_attribute(die, DW_AT_type, underlying_type_die))
+    utype_decl = is_decl(build_ir_node_from_die(rdr, &underlying_type_die,
+						called_from_public_decl,
+						where_addr, tu_ctxt));
+  // At this point, the utype_decl (if it exists) is  added to its
+  // scope.  We can now safely call maybe_strip_qualification.
+
+  return maybe_strip_qualification_impl(t, rdr);
 }
 
 /// Build a pointer type from a DW_TAG_pointer_type DIE.
@@ -14640,8 +14714,10 @@ build_ir_node_from_die(reader&				rdr,
 	  {
 	    // Strip some potentially redundant type qualifiers from
 	    // the qualified type we just built.
-	    decl_base_sptr d = maybe_strip_qualification(is_qualified_type(q),
-							 rdr);
+	    decl_base_sptr d = maybe_strip_qualification(rdr, die,
+							 called_from_public_decl,
+							 where_addr, tu_ctxt,
+							 is_qualified_type(q));
 	    if (!d)
 	      d = get_type_declaration(q);
 	    ABG_ASSERT(d);
