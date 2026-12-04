@@ -1561,7 +1561,7 @@ return_comparison_result(T& l, T& r, bool value)
     {									\
       bool res = return_comparison_result(l, r, value);		\
       l.get_environment().priv_->cache_type_comparison_result(l, r, res); \
-      return res;							\
+      ABG_RETURN(res);							\
     } while (false)
 
 /// Cache the result of a comparison between too artifacts (l & r) and
@@ -1572,7 +1572,7 @@ return_comparison_result(T& l, T& r, bool value)
   do									\
     {									\
       l.get_environment().priv_->cache_type_comparison_result(l, r, value); \
-      return value;							\
+      ABG_RETURN(value);						\
     } while (false)
 
 /// Getter of all types types sorted by their pretty representation.
