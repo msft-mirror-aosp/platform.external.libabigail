@@ -10023,8 +10023,7 @@ die_type_name(const reader&			rdr,
       break;
 
     case DW_TAG_typedef:
-      ABG_ASSERT(!name.empty());
-      // fall through
+      break;
 
     case DW_TAG_enumeration_type:
     case DW_TAG_structure_type:
