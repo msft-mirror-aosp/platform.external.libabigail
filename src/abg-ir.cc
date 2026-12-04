@@ -27057,22 +27057,29 @@ fixup_virtual_member_function(method_decl_sptr method)
   class_decl_sptr klass = is_class_type(method->get_scope());
   ABG_ASSERT(klass);
 
+  ssize_t voffset = get_member_function_vtable_offset(method);
+
   class_decl::member_functions::const_iterator m;
   {
     lock_guard<recursive_mutex> lock(klass->priv_->virtual_mem_fns_mutex_);
     for (m = klass->priv_->virtual_mem_fns_.begin();
 	 m != klass->priv_->virtual_mem_fns_.end();
 	 ++m)
-      if (m->get() == method.get()
-	  || (*m)->get_linkage_name() == method->get_linkage_name())
-	break;
+      {
+	ssize_t o = get_member_function_vtable_offset(*m);
+	if (m->get() == method.get()
+	    || ((*m)->get_linkage_name() == method->get_linkage_name()
+		&& (*m)->get_name() == method->get_name()
+		&& o == voffset))
+	  break;
+      }
+
     if (m == klass->priv_->virtual_mem_fns_.end())
       klass->priv_->virtual_mem_fns_.push_back(method);
   }
 
   // Build or udpate the map that associates a vtable offset to the
   // number of virtual member functions that "point" to it.
-  ssize_t voffset = get_member_function_vtable_offset(method);
   if (voffset == -1)
     return;
 
