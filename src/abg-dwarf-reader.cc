@@ -4677,7 +4677,7 @@ public:
     if (do_log())
       {
 	cn_timer.stop();
-	const environment& env = types.front()->get_environment();
+	const environment& env = corpus()->get_environment();
 	cerr << "DWARF Reader finished types "
 	     << "sorting, hashing & canonicalizing in: "
 	     << cn_timer
