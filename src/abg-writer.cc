@@ -1318,9 +1318,9 @@ annotate(const typedef_decl_sptr&	typedef_decl,
   do_indent(o, indent);
 
   o << "<!-- typedef "
-    << get_type_name(typedef_decl->get_underlying_type())
+    << xml::escape_xml_comment(get_type_name(typedef_decl->get_underlying_type()))
     << " "
-    << get_type_name(typedef_decl)
+    << xml::escape_xml_comment(get_type_name(typedef_decl))
     << addendum
     << " -->\n";
 
@@ -3611,7 +3611,7 @@ write_array_subrange_type(const array_type_def::subrange_sptr&	decl,
   o << "<subrange";
 
   if (!decl->get_name().empty())
-    o << " name='" << decl->get_name() << "'";
+    o << " name='" << xml::escape_xml_string(decl->get_name()) << "'";
 
   o << " length='";
   if (decl->is_non_finite())
@@ -3787,7 +3787,7 @@ write_enum_type_decl(const enum_type_decl_sptr& d,
     {
       do_indent(o, indent + ctxt.get_config().get_xml_element_indent());
       o << "<enumerator name='"
-	<< i->get_name()
+	<< xml::escape_xml_string(i->get_name())
 	<< "' value='"
 	<< i->get_value()
 	<< "'/>\n";
