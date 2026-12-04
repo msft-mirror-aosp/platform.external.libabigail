@@ -3129,6 +3129,8 @@ read_cdtor_const(xmlNodePtr	node,
 		 bool&		is_destructor,
 		 bool&		is_const)
 {
+  bool result = false;
+
   if (xml_char_sptr s = XML_NODE_GET_ATTRIBUTE(node, "constructor"))
     {
       string b = CHAR_STR(s);
@@ -3137,7 +3139,7 @@ read_cdtor_const(xmlNodePtr	node,
       else
 	is_constructor = false;
 
-      return true;
+      result = true;
     }
 
   if (xml_char_sptr s = XML_NODE_GET_ATTRIBUTE(node, "destructor"))
@@ -3148,7 +3150,7 @@ read_cdtor_const(xmlNodePtr	node,
       else
 	is_destructor = false;
 
-      return true;
+      result = true;
     }
 
   if (xml_char_sptr s = XML_NODE_GET_ATTRIBUTE(node, "const"))
@@ -3159,10 +3161,10 @@ read_cdtor_const(xmlNodePtr	node,
       else
 	is_const = false;
 
-      return true;
+      result = true;
     }
 
-  return false;
+  return result;
 }
 
 /// Read the "is-declaration-only" attribute of the current xml node.
