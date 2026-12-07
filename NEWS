@@ -1,3 +1,54 @@
+3.1
+===
+Dodji Seketeli (40):
+      configure.ac: Bump version number to 3.1
+      default-reporter: Fix segfault on added/deleted ifaces with empty symbol
+      dwarf-reader: Canonicalize void type
+      corpus: Record pointer-to-member sub-types as reachable
+      dwarf-reader: Remove unfortunate debugging artifact
+      hash,dwarf-reader,reader,writer: Handle decl-only enums with size
+      Bug 27208 - Add test for bi-directional compat analysis in weak mode
+      fedabipkgdiff: Support packages with weird release strings
+      {elf,dwarf}-reader: Detect when alt DWARF file was found even if empty
+      tools/abipkgdiff.cc: Add --self-compare option alias to --self-check.
+      dwarf-reader: Handle virtual method added to a decl-only class
+      ir: Fix debug representation virtual member function offsets
+      big-tests: Update big test repository
+      corpus: Record subtypes of array sub-ranges as reachable
+      corpus,reader: Add corpus::get[_sorted]_types_reachable_from_public_interfaces
+      tools-writer,writer: Emit types referenced by write_artifact_in_scope
+      configure,ir: add --{en,dis}able-parallel-sort configure option
+      Disable tests that take too much memory with ThreadSanitizer
+      tests/trun.sh.in: Fix value of TSAN_OPTIONS_VALUE environment variable
+      Pass shared pointers by value to force refcounting in key places
+      ir: Avoid crashing when function type is nullptr
+      ir,corpus,elf-reader: Better locking to avoid dead-locks & data races
+      dwarf-reader: Fix maybe_strip_qualification intermittent crash
+      ir: Avoid moving member types to canonical scopes
+      ir: Make function_decl own the reference on its type
+      dwarf-reader: Ensure that dtors reference their ELF symbol
+      reader,dwarf-reader: Fix adding empty anonymous data members to classes
+      dwarf-reader: Fix handling of static data member concrete DIE
+      dwarf-reader: Avoid crashing when no type needs canonicalization
+      dwarf-reader: Support typedefs with empty name
+      ir: Allow breaking on type comparison result caching
+      writer: Fix string escaping in ABIXML comments
+      reader: Do not forget to read const qualifier on cdtors
+      dwarf-reader,ir: Avoid updating virtual methods of different vindex
+      dwarf-reader: Perform variables fixup at the end corpus construction
+      dwarf-reader,ir: Fix race in stripping qualifications on some types
+      configure: Bump SONAME to account for ABI-incompatible change
+      configure: Add a --enable-optimized-build configure flag
+      Update NEWS file for Libabigail 3.1
+      ChangeLog: Update for 3.1
+
+Khem Raj (1):
+      Link tools with argp-standalone when the C library lacks argp
+
+Michal Kolar (1):
+      fedabipkgdiff: Get all sub-packages (RPMs) of a build when -a is provided
+
+
 3.0
 ===
 Aaron Merey (1):
