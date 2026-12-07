@@ -269,6 +269,13 @@ AC_ARG_ENABLE(inlined-xxhash,
 	      ENABLE_INLINED_XXHASH=$enableval,
 	      ENABLE_INLINED_XXHASH=no)
 
+ENABLE_OPTIMIZED_BUILD=auto
+AC_ARG_ENABLE(optimized-build,
+	      AS_HELP_STRING([--enable-optimized-build=yes|no|auto],
+			     [enable a build -O2 compilatin flag turned on]),
+	      ENABLE_OPTIMIZED_BUILD=$enableval,
+	      ENABLE_OPTIMIZED_BUILD=auto)
+
 AC_ARG_WITH(elfutils,
 	    AS_HELP_STRING([--with-elfutils=/path/to/elfutils/prefix],
 			   [Set the path to the prefix for elfutils libraries]),
@@ -1171,19 +1178,45 @@ DEPS_LIBS="$DEPS_LIBS $DW_LIBS $ELF_LIBS"
 
 AC_SUBST(DEPS_LIBS)
 
-if test x$ABIGAIL_DEVEL != x; then
-   CFLAGS="-g -Og -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2"
-   CXXFLAGS="-std=c++$CXX_STANDARD -g -Og -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2 -D_GLIBCXX_DEBUG"
+if test x$ENABLE_OPTIMIZED_BUILD = xauto; then
+   if test x$ABIGAIL_DEVEL != x -o x$ABIGAIL_DEBUG != x -o x$ABIGAIL_NO_OPTIMIZATION_DEBUG != x; then
+     ENABLE_OPTIMIZED_BUILD=no;
+   else
+     ENABLE_OPTIMIZED_BUILD=yes;
+   fi
 fi
 
-if test x$ABIGAIL_DEBUG != x; then
-    CFLAGS="$CFLAGS -Og -g3 -ggdb"
-    CXXFLAGS="$CXXFLAGS -Og -g3 -ggdb"
+if test x$ENABLE_OPTIMIZED_BUILD = xyes; then
+  AC_MSG_NOTICE([enabling optimized build])
 fi
 
-if test x$ABIGAIL_NO_OPTIMIZATION_DEBUG != x; then
-   CFLAGS="-g -O0 -Wall -Wextra -Werror"
-   CXXFLAGS="-g -O0 -Wall -Wextra -Werror"
+if test x$ENABLE_OPTIMIZED_BUILD = xno; then
+  AC_MSG_NOTICE([Disabling optimized build ...])
+  # Default values.
+  CFLAGS="-g -Wall -Wextra -Werror"
+  CXXFLAGS="-g -Og -Wall -Wextra -Werror"
+
+  if test x$ABIGAIL_DEVEL != x; then
+     AC_MSG_NOTICE([detected ABIGAIL_DEVEL=$ABIGAIL_DEVEL])
+     CFLAGS="-g -Og -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2"
+     CXXFLAGS="-g -Og -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2 -D_GLIBCXX_DEBUG"
+  fi
+
+  if test x$ABIGAIL_DEBUG != x; then
+      AC_MSG_NOTICE([detected ABIGAIL_DEBUG=$ABIGAIL_DEBUG])
+      CFLAGS="$CFLAGS -Og -g3 -ggdb"
+      CXXFLAGS="$CXXFLAGS -Og -g3 -ggdb"
+  fi
+
+  if test x$ABIGAIL_NO_OPTIMIZATION_DEBUG != x; then
+     AC_MSG_NOTICE([detected ABIGAIL_NO_OPTIMIZATION_DEBUG=$ABIGAIL_NO_OPTIMIZATION_DEBUG])
+     CFLAGS="-g -O0 -Wall -Wextra -Werror"
+     CXXFLAGS="-g -O0 -Wall -Wextra -Werror"
+  fi
+
+  AC_MSG_NOTICE([CFLAGS=$CFLAGS])
+  AC_MSG_NOTICE([CXFLAGS=$CXXFLAGS])
+  AC_MSG_NOTICE([Optimized build disabled])
 fi
 
 if test x$ENABLE_ASAN = xyes; then
