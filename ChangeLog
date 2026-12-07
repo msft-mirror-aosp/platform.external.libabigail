@@ -1,3 +1,482 @@
+2026-12-07  Dodji Seketeli <dodji@seketeli.org>
+
+	ChangeLog: Update for 3.1
+	* ChangeLog: Update automagically with "make update-changelog".
+
+2026-12-07  Dodji Seketeli <dodji@seketeli.org>
+
+	Update NEWS file for Libabigail 3.1
+	* NEWS: Update for 3.1 with the content of "git shortlog
+	libabigail-3.0...HEAD".
+
+2026-12-07  Dodji Seketeli <dodji@seketeli.org>
+
+	configure: Add a --enable-optimized-build configure flag
+	* configure.ac: Add new --enable-optimized-build configure option.
+
+2026-12-07  Dodji Seketeli <dodji@seketeli.org>
+
+	configure: Bump SONAME to account for ABI-incompatible change
+	* configure.ac: Bump Libabigail's libtool CURRENT:REVISION:AGE
+	versioning scheme from 10:0:0 to 11:0:0.
+
+2026-12-08  Dodji Seketeli <dodji@seketeli.org>
+
+	dwarf-reader,ir: Fix race in stripping qualifications on some types
+	* src/abg-dwarf-reader.cc (maybe_strip_qualification_impl): Take
+	decl_base::priv_->add_decl_to_scope_mutex_ mutex, not
+	type_or_decl_base::get_mutex().
+	(build_ir_node_from_die): When creating arrays and typedefs, take
+	the same decl_base::priv_->add_decl_to_scope_mutex_ to make calls
+	to reader::maybe_associate_die_to_type and add_decl_to_scope atomic.
+	* src/abg-ir-priv.h (struct decl_base::priv): Move this here from ...
+	* src/abg-ir.cc (struct decl_base::priv): ... here.
+
+2026-12-08  Dodji Seketeli <dodji@seketeli.org>
+
+	dwarf-reader: Perform variables fixup at the end corpus construction
+	* src/abg-dwarf-reader.cc
+	(dwarf::reader::tu_context_type::var_decls_to_add_): Remove data member.
+	(dwarf::reader::tu_context_type::var_decls_to_re_add_to_tree_): Remove
+	accessors.
+	(dwarf::reader::{var_decls_to_add_back_to_graph_,var_decls_to_add_back_to_graph_mutex_}):
+	Add new data members.
+	(dwarf::reader::fixup_global_variables_to_add_back_to_type_graph):
+	Define new pass.
+	(dwarf::reader::read_debug_info_into_corpus): Invoke the new
+	dwarf::reader::fixup_global_variables_to_add_back_to_type_graph
+	here.
+	(build_translation_unit_and_add_to_ir): Do not do the global
+	variables fixup here anymore.
+	(build_ir_node_from_die): When a global variable is created, pass
+	it to the new reader::register_var_to_add_back_to_type_graph.
+
+2026-12-04  Dodji Seketeli <dodji@seketeli.org>
+
+	dwarf-reader,ir: Avoid updating virtual methods of different vindex
+	* src/abg-dwarf-reader.cc (finish_member_function_reading): Do not
+	update a virtual method that is different -- by looking at its
+	vindex -- than the one we expect.
+	* src/abg-ir.cc (fixup_virtual_member_function): When add a new
+	virtual member function to the class, consider its vindex and name
+	for duplicate detection, not just its linkage name.
+
+2026-12-04  Dodji Seketeli <dodji@seketeli.org>
+
+	reader: Do not forget to read const qualifier on cdtors
+	* src/abg-reader.cc (read_cdtor_const): Read cdtor-ness *and*
+	const-ness.  I.e, do not get out early.
+
+2026-12-04  Dodji Seketeli <dodji@seketeli.org>
+
+	writer: Fix string escaping in ABIXML comments
+	* src/abg-writer.cc (annotate): Escape typedef names.
+	(write_array_subrange_type, write_enum_type_decl): Escape names.
+
+2026-12-04  Dodji Seketeli <dodji@seketeli.org>
+
+	ir: Allow breaking on type comparison result caching
+	* src/abg-ir.cc (CACHE_AND_RETURN_COMPARISON_RESULT)
+	(CACHE_COMPARISON_RESULT_AND_RETURN): Use ABG_RETURN instead of
+	plain return statements.
+
+2026-12-04  Dodji Seketeli <dodji@seketeli.org>
+
+	dwarf-reader: Support typedefs with empty name
+	* src/abg-dwarf-reader.cc (die_type_name): Accept a typedef with
+	an empty name.
+
+2026-12-04  Dodji Seketeli <dodji@seketeli.org>
+
+	dwarf-reader: Avoid crashing when no type needs canonicalization
+	* src/abg-dwarf-reader.cc
+	(dwarf::reader::canonicalize_types_scheduled): The types array can
+	be empty, so do not try to get the environment from the first type
+	it contains.  Rather get if from the corpus that is always
+	available.
+
+2026-11-26  Dodji Seketeli <dodji@seketeli.org>
+
+	dwarf-reader: Fix handling of static data member concrete DIE
+	* src/abg-dwarf-reader.cc (build_translation_unit_and_add_to_ir):
+	Add variables that got added back to the type graph and which have
+	an associated symbol to the ABI.
+	(build_ir_node_from_die): Do not add a global variable, that needs
+	to be added back to the type graph, to the ABI this early.
+
+2026-11-18  Dodji Seketeli <dodji@seketeli.org>
+
+	reader,dwarf-reader: Fix adding empty anonymous data members to classes
+	* src/abg-reader.cc (build_class_decl): Consider the offset of the
+	anonymous data members when preventing their duplication.
+	* src/abg-dwarf-reader.cc (add_or_update_class_type): Likewise.
+
+2026-11-23  Dodji Seketeli <dodji@seketeli.org>
+
+	dwarf-reader: Ensure that dtors reference their ELF symbol
+	* src/abg-dwarf-reader.cc (finish_member_function_reading): Make
+	this apply to non-destructors as well.
+
+2026-11-23  Dodji Seketeli <dodji@seketeli.org>
+
+	ir: Make function_decl own the reference on its type
+	* src/abg-ir.cc (function_decl::priv::type_): Make this be a
+	function_type_sptr no more a function_type_wptr.
+	(function_decl::get_type): Adjust.
+
+2026-11-23  Dodji Seketeli <dodji@seketeli.org>
+
+	ir: Avoid moving member types to canonical scopes
+	* src/abg-ir.cc (maybe_adjust_canonical_type): Do not move member
+	types.
+	* tests/data/test-annotate/test19-pr19023-libtcmalloc_and_profiler.so.abi:
+	Adjust.
+	* tests/data/test-read-dwarf/PR22122-libftdc.so.abi: Likewise.
+	* tests/data/test-read-dwarf/test10-pr18818-gcc.so.abi: Likewise.
+	* tests/data/test-read-dwarf/test12-pr18844.so.abi: Likewise.
+	* tests/data/test-read-dwarf/test16-pr18904.so.abi: Likewise.
+	* tests/data/test-read-dwarf/test19-pr19023-libtcmalloc_and_profiler.so.abi:
+	Likewise.
+	* tests/data/test-read-dwarf/test22-pr19097-libstdc++.so.6.0.17.so.abi:
+	Likewise.
+	* tests/data/test-read-dwarf/test9-pr18818-clang.so.abi: Likewise.
+
+2026-11-27  Dodji Seketeli <dodji@seketeli.org>
+
+	dwarf-reader: Fix maybe_strip_qualification intermittent crash
+	* src/abg-dwarf-reader.cc (maybe_strip_qualification_impl):
+	Renamed maybe_strip_qualification into this.
+	(maybe_strip_qualification): Invoke build_ir_node_from_die on the
+	underlying DIE of the DIE of the qualified type.  Add the
+	parameters necessary to invoke build_ir_node_from_die.
+
+2026-11-18  Dodji Seketeli <dodji@seketeli.org>
+
+	ir,corpus,elf-reader: Better locking to avoid dead-locks & data races
+	* src/abg-corpus-priv.h
+	(corpus::exported_decls_builder::priv::add_{fn,var}_to_exported):
+	Protect access to fns_ or vars_ in a finer manner.
+	(corpus::priv::{members_mutex_, path_tu_map_mutex_, fns_mutex,
+	vars_mutex, types_mutex_}): Add new data members.
+	* src/abg-corpus.cc (corpus::priv::remove_redundant_functions)
+	(corpus::{add, find_translation_unit, drop_translation_units,
+	get_types_not_reachable_from_public_interfaces, is_empty}): Use
+	the new mutexes for finer grain locking.  Also use
+	corpus::exported_decls_builder::priv::maps_mutex_ to protect the
+	access to the maps of corpus::exported_decls_builder.
+	* src/abg-dwarf-reader.cc (build_ir_node_from_die): Do not try to
+	prevent reader::maybe_associate_die_to_type to associate the same
+	type to several DIEs.  This is not logic.
+	* src/abg-elf-reader.cc (elf::reader::priv::mtx): New mutex data
+	member.
+	(elf::reader::{crack_open_elf_file, locate_dwarf_debug_info}):
+	Synchronize access to the data members using the new mtx.
+	(elf::reader::{clear_alt_dwarf_debug_info_data,
+	locate_alt_dwarf_file, clear_alt_ctf_debug_info_data,
+	locate_alt_ctf_debug_info, locate_ctf_debug_info}): Synchronize
+	access to the data members using the new mtx.
+	* src/abg-ir-priv.h
+	(scope_decl::priv::members_mutex_): Declare new data members.
+	(lookup_type): Use
+	{translation_units,corpus}::priv::types_mutex_ to synchronize
+	the access to their types.
+	(class_or_union::priv::{naming_typedef_mutex_,
+	data_members_mutex_}): Likewise.
+	(class_decl::priv::virtual_mem_fns_mutex_): Define new data
+	member.
+	(lookup_type): Use the new corpus::priv::types_mutex_ for finer
+	grain locking.
+	* src/abg-ir.cc (maybe_update_types_lookup_map): Likewise.
+	(decl_base::priv::naming_typedef_mutex_): Define new data member.
+	(decl_base::{get,add,has}_naming_typedefs): Lock using the new
+	decl_base::priv::naming_typedef_mutex_.
+	(scope_decl::{get_member_decls_copy, get_sorted_member_decls,
+	get_sorted_canonical_types, get_member_scopes, is_empty,
+	find_iterator_for_member, find_member_types,
+	get_sorted_member_types, insert_member_decl}): Use
+	scope_decl::members_mutex_ for locking.
+	(decl_base::set_is_declaration_only)
+	(qualified_type_def::set_underlying_type)
+	(class_or_union::{get_num_anonymous_member_classes,
+	get_num_anonymous_member_unions, get_num_anonymous_member_enums}):
+	Likewise.
+	(add_member_decl, remove_member_decl, insert_member_type)
+	(remove_member_type, insert_member_decl, remove_member_decl)
+	(lookup_node_in_scope, lookup_type_in_scope): Likewise.
+	(namespace_decl::is_empty_or_has_empty_sub_namespaces): Likewise.
+	(maybe_adjust_canonical_type): Do not lock on
+	class_or_union::priv::mutex_ before calling
+	copy_missing_member_functions, copy_missing_member_variables,
+	copy_missing_naming_typedef and move_missing_member_types because
+	they now properly lock on the right mutexes.  Cleanup the logic to
+	patch-up the member functions of the canonical type, to use finer
+	grain locking.
+	(class_or_union::{get_num_anonymous_member_classes,
+	get_num_anonymous_member_unions, get_num_anonymous_member_enums}):
+	Use scope_decl::priv_->members_mutex_ for synchronization.
+	(add_data_member): Use class_or_union::priv_->data_members_mutex_
+	for synchronization.
+	(class_or_union::get_non_static_data_members): Do not synchronize.
+	(class_or_union::get_static_data_members): Likewise.
+	(class_decl::on_canonical_type_set): Use
+	priv_->virtual_mem_fns_mutex_ for synchronization.
+	(class_decl::sort_virtual_mem_fns): Use
+	priv_->virtual_mem_fns_mutex_ for synchronization.
+	(add_member_function): Use
+	class_decl->priv_->virtual_mem_fns_mutex_.
+	(fixup_virtual_member_function): Use
+	class_decl->priv_->virtual_mem_fns_mutex_ for synchronization.
+	(class_decl::get_biggest_vtable_offset): Likewise.
+	(copy_missing_member_functions, copy_missing_member_variables)
+	(move_missing_member_types): Lock the data access.
+
+2026-11-23  Dodji Seketeli <dodji@seketeli.org>
+
+	ir: Avoid crashing when function type is nullptr
+	* src/abg-ir.cc: Avoid crashing when function type is nullptr
+
+2026-11-23  Dodji Seketeli <dodji@seketeli.org>
+
+	Pass shared pointers by value to force refcounting in key places
+	* include/abg-fwd.h (copy_missing_member_{function,variable}s):
+	Pass shared pointer parameters by value.
+	* src/abg-dwarf-reader.cc
+	(dwarf::reader::schedule_type_for_late_canonicalization): Likewise.
+	* src/abg-ir.cc (copy_missing_member_{function,variable}s): Pass
+	shared pointer parameters by value.
+
+2026-11-23  Dodji Seketeli <dodji@seketeli.org>
+
+	tests/trun.sh.in: Fix value of TSAN_OPTIONS_VALUE environment variable
+	* tests/trun.sh.in: Delimit the value of TSAN_OPTIONS_VALUE
+	with the character '"'.
+
+2026-11-25  Dodji Seketeli <dodji@seketeli.org>
+
+	Disable tests that take too much memory with ThreadSanitizer
+	* configure.ac: Add the automake conditional
+	ENABLE_ADDRESS_SANITIZER, just like what we have with
+	ENABLE_THREAD_SANITIZER.  Also, define pre-processor macros
+	WITH_THREAD_SANITIZER and WITH_ADDRESS_SANITIZER so that the
+	Libabigail code base can detect when it's compiled with support
+	for these sanitizers.
+	* tests/Makefile.am: Disable the runtestslowselfcompare.sh test
+	which takes more that 80GB of ram when ThreadSanitizer is
+	enabled.  Do not set the ENABLE_SLOW_TEST variable when doing make
+	check TESTS=runtestslowselfcompare.sh because setting that
+	variable is handled elsewhere via the AM_TESTS_ENVIRONMENT variable.
+	* tests/test-diff-filter.cc (in_out_specs): Disable comparing the
+	Linux kernel ABI corpus-group
+	data/test-diff-filter/test-PR27995.abi against itself as that
+	takes 72GB of ram when executed using ThreadSanitizer.
+
+2026-11-23  Dodji Seketeli <dodji@seketeli.org>
+
+	configure,ir: add --{en,dis}able-parallel-sort configure option
+	* configure.ac: Add --enable-parallel-sort option.  --enable-tsan
+	disables the use of parallel sort and libtbb.
+	* src/Makefile.am: Use -DTBB_SUPPRESS_DEPRECATED_MESSAGES=1 to
+	compile libabigail.so.
+	* src/abg-ir-priv.h (sort_types):  Do not use parallel sort for a
+	number of types less than 1.2M.
+	* tsan-suppression.txt: Comment out all the content of this, now
+	that libtbb threads are not executed anymore when ThreadSanitizer
+	is on.
+
+2026-11-16  Dodji Seketeli <dodji@seketeli.org>
+
+	tools-writer,writer: Emit types referenced by write_artifact_in_scope
+	* src/abg-tools-utils.cc (ensure_dir_path_created): Properly
+	handle paths containing white spaces.
+	* src/abg-writer.cc (write_context::record_type_as_referenced): Do
+	not require that referenced types be reachable.
+	(write_referenced_types): Fix indenting.
+	(write_decls_from_scope): Cleanup logic.
+	(write_abi_types): ABI types intentionally emitted should be
+	reachable, unless we are emitting non-reachable types too.  Note
+	that types that are emitted just because they are referenced by
+	other types might not be reachable now.  Emit all referenced types
+	including the non-reachable ones.
+	* tests/data/test-read-write/test26.xml: Adjust.
+	* tests/data/test-read-write/test27.xml: Likewise.
+	* tests/data/test-read-write/test28-without-std-fns-ref.xml:
+	Likewise.
+	* tests/data/test-read-write/test28-without-std-vars-ref.xml:
+	Likewise.
+
+2026-11-16  Dodji Seketeli <dodji@seketeli.org>
+
+	corpus,reader: Add corpus::get[_sorted]_types_reachable_from_public_interfaces
+	* include/abg-corpus.h
+	(corpus::{get_types_reachable_from_public_interfaces,
+	get_sorted_types_reachable_from_public_interfaces}): Declare new methods.
+	* src/abg-corpus-priv.h
+	(corpus::priv::sorted_reachable_types_from_pub_ifaces_): Declare
+	new data member.
+	* src/abg-corpus.cc
+	(corpus::{get_types_reachable_from_public_interfaces,
+	get_sorted_types_reachable_from_public_interfaces}): Define new methods.
+	* src/abg-reader.cc (abixml::reader::read_corpus): Unconditionally
+	compute the set of (non)reachable types.
+
+2026-11-13  Dodji Seketeli <dodji@seketeli.org>
+
+	corpus: Record subtypes of array sub-ranges as reachable
+	* src/abg-corpus.cc
+	(reachable_types_marker::maybe_record_subtypes_as_reachable):
+	Handle the array_type_def::subrange_type case.
+	* src/abg-writer.cc (write_context::record_type_as_referenced):
+	Add a comment.
+
+2026-11-13  Dodji Seketeli <dodji@seketeli.org>
+
+	big-tests: Update big test repository
+	* big-tests: Updated to commit b13b928166b04802fe7e4118cb9e1b4a67bd73fb.
+
+2026-11-13  Dodji Seketeli <dodji@seketeli.org>
+
+	ir: Fix debug representation virtual member function offsets
+	* src/abg-ir.cc (get_debug_representation): Emit what should be in
+	decimal in decimal.
+
+2026-11-13  Dodji Seketeli <dodji@seketeli.org>
+
+	dwarf-reader: Handle virtual method added to a decl-only class
+	* src/abg-dwarf-reader.cc
+	(dwarf::reader::reconciliate_virtual_method_symbols): Define a new
+	member function.
+	(dwarf::reader::resolve_declaration_only_classes): Invoke the new
+	reconciliate_virtual_method_symbols above each time
+	decl_base::set_definition_of_declaration is invoked on a
+	declaration-only class to set its definition.
+
+2026-11-12  Dodji Seketeli <dodji@seketeli.org>
+
+	tools/abipkgdiff.cc: Add --self-compare option alias to --self-check.
+	* doc/manuals/abipkgdiff.rst: Document the new --self-compare
+	* option alias.
+	* tools/abipkgdiff.cc (argp_options): Add --self-compare
+	* option alias.
+
+2026-11-12  Dodji Seketeli <dodji@seketeli.org>
+
+	{elf,dwarf}-reader: Detect when alt DWARF file was found even if empty
+	* include/abg-elf-reader.h
+	(elf::reader::found_alt_debug_info_file): Declare new method.
+	* src/abg-dwarf-reader.cc (dwarf::reader::read_corpus): Gently
+	handle the case where the alternate debug info file was found but
+	was empty.
+	* src/abg-elf-reader.cc (reader::priv::found_alt_debug_info_file):
+	New data member.
+	(reader::priv::locate_alt_dwarf_file): Define new method.
+	(reader::found_alt_debug_info_file): Likewise.
+	(reader::locate_dwarf_debug_info): The reading of the alternate
+	debug info did yield nullptr, then invoke locate_alt_dwarf_file to
+	set the new reader::priv::found_alt_debug_info_file data member.
+
+2026-11-12  Khem Raj <raj.khem@gmail.com>
+
+	Link tools with argp-standalone when the C library lacks argp
+	* configure.ac: Look for argp_parse, in libargp if needed, and
+	substitute the result in ARGP_LIBS.
+	* tools/Makefile.am (LDADD): Add $(ARGP_LIBS).
+
+2026-11-09  Dodji Seketeli <dodji@seketeli.org>
+
+	fedabipkgdiff: Support packages with weird release strings
+	* tools/fedabipkgdiff (Brew::get_package_latest_build): Support
+	matching a release string like "el10.3" with a release
+	specification string of "el10".
+
+2026-11-06  Michal Kolar <mkolar@redhat.com>
+
+	fedabipkgdiff: Get all sub-packages (RPMs) of a build when -a is provided
+	* tools/fedabipkgdiff (Brew::get_latest_built_rpms): Add a new
+	select_subpackages parameter.  Pass it to the
+	select_rpms_from_a_build method of the kojihub instance.
+	(diff_local_rpm_with_latest_rpm_from_koji)
+	(diff_latest_rpms_based_on_distros)
+	(self_compare_rpms_from_distro): Pass the
+	global_config.check_all_subpackages to the adjusted
+	Brew::get_latest_built_rpms.
+
+2026-11-04  Dodji Seketeli <dodji@seketeli.org>
+
+	Bug 27208 - Add test for bi-directional compat analysis in weak mode
+	* tests/data/test-abicompat/bz27208-bidirectional-analysis-in-weak-mode/app:
+	Add new binary test input.
+	* tests/data/test-abicompat/bz27208-bidirectional-analysis-in-weak-mode/app.c:
+	Add source code of binary test input.
+	* tests/data/test-abicompat/bz27208-bidirectional-analysis-in-weak-mode/backcall-v1.h:
+	Likewise.
+	* tests/data/test-abicompat/bz27208-bidirectional-analysis-in-weak-mode/backcall.c:
+	Likewise.
+	* tests/data/test-abicompat/bz27208-bidirectional-analysis-in-weak-mode/backcall.h:
+	Likewise.
+	* tests/data/test-abicompat/bz27208-bidirectional-analysis-in-weak-mode/build.sh:
+	Add the script to compile the source code.
+	* tests/data/test-abicompat/bz27208-bidirectional-analysis-in-weak-mode/libbackcall.so:
+	Add new binary test input.
+	* tests/data/test-abicompat/bz27208-bidirectional-analysis-in-weak-mode/libfoo.c:
+	Add source code of binary test input.
+	* tests/data/test-abicompat/bz27208-bidirectional-analysis-in-weak-mode/libfoo.so:
+	Add new binary test input.
+	* tests/test-abicompat/bz27208-bidirectional-analysis-in-weak-mode/bidi-report-1.txt:
+	Add new reference test output.
+	* tests/data/Makefile.am: Add the test material above to source distribution.
+	* tests/test-abicompat.cc (in_out_specs): Add the binary tests
+	above to this test harness.
+
+2026-11-02  Dodji Seketeli <dodji@seketeli.org>
+
+	hash,dwarf-reader,reader,writer: Handle decl-only enums with size
+	* src/abg-dwarf-reader.cc (get_opaque_version_of_type): Set
+	decl-only-ness for opaque enums.
+	* src/abg-hash.cc (enum_type_decl::hash::operator()(const
+	enum_type_decl& t)): Hash the definition of the decl-only enums.
+	* src/abg-reader.cc (build_enum_type_decl): Read size information
+	on decl-only enums.
+	* src/abg-writer.cc (write_common_type_info): Look through
+	decl-only types and emit size information even for decl-only
+	types.
+	* tests/data/test-read-btf/test1.o.abi: Adjust.
+	* tests/data/test-read-dwarf/PR22015-libboost_iostreams.so.abi:
+	Likewise.
+	* tests/data/test-read-dwarf/PR22122-libftdc.so.abi: Likewise.
+	* tests/data/test-read-dwarf/PR27700/test-PR27700.abi: Likewise.
+
+2026-11-02  Dodji Seketeli <dodji@seketeli.org>
+
+	dwarf-reader: Remove unfortunate debugging artifact
+	* src/abg-dwarf-reader.cc (get_translation_unit_die_for_die):
+	Remove now useless ancient debugging cruft.
+
+2026-11-02  Dodji Seketeli <dodji@seketeli.org>
+
+	corpus: Record pointer-to-member sub-types as reachable
+	* src/abg-corpus.cc
+	(reachable_types_marker::maybe_record_subtypes_as_reachable):
+	Handle pointer-to-member types.
+
+2026-11-02  Dodji Seketeli <dodji@seketeli.org>
+
+	dwarf-reader: Canonicalize void type
+	* src/abg-dwarf-reader.cc (build_typedef_type, build_var_decl):
+	Use build_ir_node_for_void_type instead of getting the void type
+	directly from the environment.
+
+2026-11-02  Dodji Seketeli <dodji@seketeli.org>
+
+	default-reporter: Fix segfault on added/deleted ifaces with empty symbol
+	* src/abg-default-reporter.cc (default_reporter::report): In the
+	overload for corpus_diff, do not try to show linkage name and
+	aliases for added and deleted interfaces with empty symbol.
+
+2026-10-07  Dodji Seketeli <dodji@seketeli.org>
+
+	configure.ac: Bump version number to 3.1
+	* configure.ac: Bump version number to 3.0
+
 2026-10-07  Dodji Seketeli <dodji@seketeli.org>
 
 	NEWS, ChangeLog: Update for 3.0
