@@ -12611,7 +12611,7 @@ maybe_strip_qualification_impl(const qualified_type_def_sptr t,
 	    // build_ir_node_from_die, for DW_TAG_array_type, the
 	    // array gets added to its scope before we try to get the
 	    // scope here.
-	    lock_guard<recursive_mutex> lock(array->get_mutex());
+	    lock_guard<recursive_mutex> lock(array->decl_base::priv_->add_decl_to_scope_mutex_);
 	    scope = array->get_scope();
 	  }
 	  ABG_ASSERT(scope);
@@ -12624,12 +12624,13 @@ maybe_strip_qualification_impl(const qualified_type_def_sptr t,
       else if (is_typedef_of_array(u))
 	{
 	  {
+	    auto decl = is_decl(u);
 	    // Taking a lock on the array to ensure that in
 	    // build_ir_node_from_die, for DW_TAG_typedef, the array
 	    // gets added to its scope before we try to get the scope
 	    // here.
-	    lock_guard<recursive_mutex> lock(u->get_mutex());
-	    scope = is_decl(u)->get_scope();
+	    lock_guard<recursive_mutex> lock(decl->priv_->add_decl_to_scope_mutex_);
+	    scope = decl->get_scope();
 	  }
 	  ABG_ASSERT(scope);
 	  typedef_decl_sptr typdef =
@@ -14698,6 +14699,10 @@ build_ir_node_from_die(reader&				rdr,
 	  typedef_decl_sptr t_store = t;
 	  if (t_store)
 	    {
+	      typedef_decl_sptr t_store = t;
+	      // Take a lock to sync with getting the scope of this
+	      // typedef in maybe_strip_qualification_impl.
+	      lock_guard<recursive_mutex> lock(t->decl_base::priv_->add_decl_to_scope_mutex_);
 	      t = is_typedef(rdr.maybe_associate_die_to_type(die, t));
 	      result = add_decl_to_scope(t, scope);
 	    }
@@ -14986,6 +14991,9 @@ build_ir_node_from_die(reader&				rdr,
 	  {
 	    {
 	      array_type_def_sptr a_store = a;
+	      // Take a lock to sync with getting the scope of this
+	      // array in maybe_strip_qualification_impl.
+	      lock_guard<recursive_mutex> lock(a->decl_base::priv_->add_decl_to_scope_mutex_);
 	      a = is_array_type(rdr.maybe_associate_die_to_type(die, a));
 	      result =
 		add_decl_to_scope(a, tu_ctxt->get_tu()->get_global_scope());
