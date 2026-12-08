@@ -1715,7 +1715,6 @@ public:
     Dwarf_Die			tu_die_;
     translation_unit_sptr	tu_;
     scope_stack_type		scope_stack_;
-    list<var_decl_sptr>	var_decls_to_add_;
     // A map of the DIEs of the classes being constructed, also known as
     // as work-in-progress classes, or WIP classes.
     mutable die_class_or_union_map_type	die_wip_classes_map_;
@@ -1768,14 +1767,6 @@ public:
 	}
       return scope_stack().top();
     }
-
-    list<var_decl_sptr>&
-    var_decls_to_re_add_to_tree()
-    {return var_decls_to_add_;}
-
-    const list<var_decl_sptr>&
-    var_decls_to_re_add_to_tree() const
-    {return var_decls_to_add_;}
 
     /// Getter of a map that associates a die that represents a
     /// class/struct with the declaration of the class, while the class
@@ -2166,6 +2157,9 @@ public:
 
   mutable die_function_decl_map_type	methods_to_finish_reading_;
   mutable recursive_mutex		methods_to_finish_reading_mutex_;
+
+  mutable unordered_set<var_decl_sptr>	var_decls_to_add_back_to_graph_;
+  mutable mutex			var_decls_to_add_back_to_graph_mutex_;
 
   mutable stats			stats_;
 
@@ -2678,6 +2672,25 @@ public:
 	       <<" in :"
 	       << t
 	       <<"\n";
+	}
+    }
+
+    {
+      tools_utils::timer t;
+      if (do_log())
+	{
+	  cerr << "DWARF Reader: fixing up global variables to add back to tree\n";
+	  t.start();
+	}
+
+      fixup_global_variables_to_add_back_to_type_graph();
+
+      if (do_log())
+	{
+	  t.stop();
+	  cerr << "fixed up global variables to add back to tree: DONE@ "
+	       << corpus()->get_path()
+	       << " in : " << t << "\n";
 	}
     }
 
@@ -4598,6 +4611,109 @@ public:
 	}
 
     fns_with_no_symbol.clear();
+  }
+
+  /// Register a var which linkage name potentially shows that it's
+  /// from a static data member, but which is a global variable.  This
+  /// type of construction can be seen in some DWARVES.
+  ///
+  /// Those variables should be later put back into type tree under
+  /// the class they belong to.  If on the other hand the variable is
+  /// really global, then it'll stay where it is.
+  ///
+  /// That masage is performed at the end of the creation of the
+  /// corpus by the pass fixup_global_variables_to_add_back_to_type_graph.
+  void
+  register_var_to_add_back_to_type_graph(const var_decl_sptr var)
+  {
+    if (!var)
+      return;
+
+    lock_guard<mutex> lock(var_decls_to_add_back_to_graph_mutex_);
+    var_decls_to_add_back_to_graph_.insert(var);
+  }
+
+  /// This pass walks the global variables registered by
+  /// register_var_to_add_back_to_type_graph, analyses their linkage name.
+  ///
+  /// If the linkage name of a global variable, after demangling,
+  /// reveals that the variable is actually a static data member, then
+  /// the pass inserts the data member in the class type where it
+  /// belongs.  Otherwise, the variable is left alone.
+  ///
+  /// In any case, the variable in its final form is then added to the
+  /// ABI.
+  ///
+  /// This pass must be executed near the end of the creation of the
+  /// ABI corpus, right before type canonicalization.
+  void
+  fixup_global_variables_to_add_back_to_type_graph()
+  {
+    lock_guard<mutex> lock(var_decls_to_add_back_to_graph_mutex_);
+    for (auto v : var_decls_to_add_back_to_graph_)
+      {
+	if (is_member_decl(v))
+	  continue;
+
+	ABG_ASSERT(v->get_scope());
+
+	string demangled_name =
+	  demangle_cplus_mangled_name(v->get_linkage_name());
+
+	if (!demangled_name.empty())
+	  {
+	    auto abi = corpus();
+	    ABG_ASSERT(abi);
+	    std::list<string> fqn_comps;
+	    fqn_to_components(demangled_name, fqn_comps);
+	    string mem_name = fqn_comps.back();
+	    fqn_comps.pop_back();
+	    class_decl_sptr class_type;
+	    string ty_name;
+
+	    if (!fqn_comps.empty())
+	      {
+		ty_name = components_to_type_name(fqn_comps);
+		class_type =
+		  lookup_type<class_decl>(ty_name, *abi);
+	      }
+
+	    if (class_type)
+	      {
+		// So we are seeing a member variable for which there
+		// is a global variable definition DIE not having a
+		// reference attribute pointing back to the member
+		// variable declaration DIE.  Thus remove the global
+		// variable definition from its current non-class
+		// scope ...
+		decl_base_sptr d;
+		if ((d = lookup_var_decl_in_scope(mem_name, class_type)))
+		  // This is the data member with the same name in cl.
+		  // We just need to flag it as static.
+		  ;
+		else
+		  {
+		    // In this case there is no data member with the
+		    // same name in cl already.  Let's add it there then
+		    // ...
+		    remove_decl_from_scope(v);
+		    d = add_decl_to_scope(v, class_type);
+		  }
+
+		auto var = is_var_decl(d);
+		ABG_ASSERT(var);
+
+		// Let's flag the data member as static.
+		set_member_is_static(var, true);
+		v = var;
+	      }
+	  }
+
+	if (v->get_symbol())
+	  // The variable has a symbol so consider adding it to the
+	  // ABI.
+	  add_var_to_exported_or_undefined_decls(v);
+      }
   }
 
   /// @return vectors of types created during the analysis of the
@@ -11276,68 +11392,6 @@ build_translation_unit_and_add_to_ir(reader&			rdr,
     do_handle_dwarf_die(rdr, result, child, die_is_public_decl(&child));
   while (dwarf_siblingof(&child, &child) == 0);
 
-  if (!result->var_decls_to_re_add_to_tree().empty())
-    for (list<var_decl_sptr>::const_iterator v =
-	   result->var_decls_to_re_add_to_tree().begin();
-	 v != result->var_decls_to_re_add_to_tree().end();
-	 ++v)
-      {
-	if (is_member_decl(*v))
-	  continue;
-
-	ABG_ASSERT((*v)->get_scope());
-	string demangled_name =
-	  demangle_cplus_mangled_name((*v)->get_linkage_name());
-	if (!demangled_name.empty())
-	  {
-	    std::list<string> fqn_comps;
-	    fqn_to_components(demangled_name, fqn_comps);
-	    string mem_name = fqn_comps.back();
-	    fqn_comps.pop_back();
-	    class_decl_sptr class_type;
-	    string ty_name;
-	    if (!fqn_comps.empty())
-	      {
-		ty_name = components_to_type_name(fqn_comps);
-		class_type =
-		  lookup_type<class_decl>(ty_name, *result->get_tu());
-	      }
-	    if (class_type)
-	      {
-		// So we are seeing a member variable for which there
-		// is a global variable definition DIE not having a
-		// reference attribute pointing back to the member
-		// variable declaration DIE.  Thus remove the global
-		// variable definition from its current non-class
-		// scope ...
-		decl_base_sptr d;
-		if ((d = lookup_var_decl_in_scope(mem_name, class_type)))
-		  // This is the data member with the same name in cl.
-		  // We just need to flag it as static.
-		  ;
-		else
-		  {
-		    // In this case there is no data member with the
-		    // same name in cl already.  Let's add it there then
-		    // ...
-		    remove_decl_from_scope(*v);
-		    d = add_decl_to_scope(*v, class_type);
-		  }
-
-		ABG_ASSERT(dynamic_pointer_cast<var_decl>(d));
-		// Let's flag the data member as static.
-		set_member_is_static(d, true);
-	      }
-	  }
-
-	if ((*v)->get_symbol())
-	  // The variable has a symbol so consider adding it to the
-	  // ABI.
-	  rdr.add_var_to_exported_or_undefined_decls(*v);
-      }
-
-  result->var_decls_to_re_add_to_tree().clear();
-
   result->get_tu()->set_is_constructed(true);
 }
 
@@ -15041,7 +15095,7 @@ build_ir_node_from_die(reader&				rdr,
 		// global variables for now, and when the TU is built, a
 		// pass will look into them and put the one in the need
 		// into their right scope.
-		tu_ctxt->var_decls_to_re_add_to_tree().push_back(v);
+		rdr.register_var_to_add_back_to_type_graph(v);
 		var_to_re_add_to_tree = true;
 	      }
 
